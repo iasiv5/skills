@@ -1,0 +1,5 @@
+# Normalize all text files to LF in both the repository and the working tree.
+* text=auto eol=lf
+
+# Windows command scripts must keep CRLF to run correctly; leave their bytes untouched.
+*.cmd -text
