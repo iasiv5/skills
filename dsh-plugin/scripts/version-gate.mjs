@@ -11,9 +11,11 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { MANIFEST_PATHS, readManifestVersions } from "./plugin-manifests.mjs";
 import { checkGate } from "./version-gate-core.mjs";
 
 const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const repoRoot = resolve(pluginRoot, "..");
 const REGISTRY = "https://registry.npmjs.org";
 const PKG = "@iasiv5/dsh-skills";
 
@@ -53,10 +55,26 @@ function readPreviousNames(previousText) {
   }
 }
 
-const tag = (process.argv[2] ?? process.env.GITHUB_REF_NAME ?? "").replace(/^v/, "");
+const args = process.argv.slice(2);
+const allowAlreadyPublished = args.includes("--allow-already-published");
+const positionalTag = args.find((a) => !a.startsWith("-"));
+const tag = (positionalTag ?? process.env.GITHUB_REF_NAME ?? "").replace(/^v/, "");
 if (!tag) die("tag name missing (pass as argv[1] or GITHUB_REF_NAME)");
 
 const pkgVersion = JSON.parse(readFileSync(join(pluginRoot, "package.json"), "utf8")).version;
+
+for (const rel of MANIFEST_PATHS) {
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(join(repoRoot, rel), "utf8"));
+  } catch {
+    die(`${rel} missing/unreadable`);
+  }
+  const versions = readManifestVersions(rel, parsed);
+  if (versions.length === 0 || versions.some((v) => v !== pkgVersion)) {
+    die(`${rel} version (${JSON.stringify(versions)}) != package.json version (${pkgVersion}) — run npm run build first`);
+  }
+}
 
 let currentNames;
 try {
@@ -71,7 +89,8 @@ const result = checkGate({
   pkgVersion,
   currentNames,
   publishedVersions: spawnView(),
-  fetchPreviousNames: (previousText) => readPreviousNames(previousText)
+  fetchPreviousNames: (previousText) => readPreviousNames(previousText),
+  allowAlreadyPublished
 });
 
 for (const line of result.notes) console.log(`gate: ${line}`);

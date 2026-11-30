@@ -59,7 +59,8 @@ test("list() returns manifest candidates with invocation passed through verbatim
   assert.deepEqual(slashOnly.invocation, { modelInvocable: false, userInvocable: true });
 
   // paths resolve inside the manifestDir base (fixture), not packageRoot
-  assert.ok(normal.path.startsWith(fixturesDir), `candidate path under fixture dir: ${normal.path}`);
+  const posixFixturesDir = fixturesDir.replaceAll("\\", "/");
+  assert.ok(normal.path.startsWith(posixFixturesDir), `candidate path under fixture dir: ${normal.path}`);
 });
 
 test("get() strips frontmatter and returns full summary + content", async () => {

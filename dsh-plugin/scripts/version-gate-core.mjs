@@ -36,7 +36,7 @@ export function diffNames(currentNames, previousNames) {
  * - fetchPreviousNames(previousText): called when diffing; returns a Set of the
  *   previous release's skill names (tests inject fixtures, the CLI reads the tarball).
  */
-export function checkGate({ tag, pkgVersion, currentNames, publishedVersions, fetchPreviousNames }) {
+export function checkGate({ tag, pkgVersion, currentNames, publishedVersions, fetchPreviousNames, allowAlreadyPublished = false }) {
   const notes = [];
   const fail = (reason) => ({ ok: false, reason, notes });
   const note = (line) => notes.push(line);
@@ -49,6 +49,11 @@ export function checkGate({ tag, pkgVersion, currentNames, publishedVersions, fe
 
   if (!currentNames || currentNames.size === 0) {
     return fail("skills-manifest.json missing/empty — run the build first");
+  }
+
+  if (allowAlreadyPublished && Array.isArray(publishedVersions) && publishedVersions.includes(version.text)) {
+    note(`version ${version.text} is already published on npm (rerun mode) — semver bump check bypassed`);
+    return { ok: true, notes };
   }
 
   if (publishedVersions === null || publishedVersions.length === 0) {

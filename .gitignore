@@ -4,9 +4,9 @@ __pycache__/
 
 # Ignore all items with lark- prefix (including symlinks)
 /lark-*
-
-# Ignore all Lark skill directories
 /lark-*/
+/skills/lark-*
+/skills/lark-*/
 
 # dsh-plugin build artifacts (staged skills snapshot + generated manifest)
 dsh-plugin/skills/
@@ -18,7 +18,12 @@ node_modules/
 # WorkBuddy 迁移状态文件：通过 ~/.workbuddy/skills junction 暴露，不属于技能库内容
 .disable_to_model_invocation_migration.json
 .model_invocation_to_override_migration.json
+/skills/.disable_to_model_invocation_migration.json
+/skills/.model_invocation_to_override_migration.json
 
-# WorkBuddy 市场安装的技能：留在技能库目录供 WB 使用，但不纳入 git 仓库
+# WorkBuddy 市场安装的技能与本地凭证配置：留在技能库目录供本地使用，但不纳入 git 仓库
 /grill-me/
 /ima-skills/
+/skills/grill-me/
+/skills/ima-skills/
+/skills/wechat-draft/config.json

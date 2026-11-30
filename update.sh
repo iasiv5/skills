@@ -12,8 +12,10 @@
 
 set -euo pipefail
 
-SKILLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PYTHON_DIR="$(command -v cygpath >/dev/null 2>&1 && cygpath -w "$SKILLS_DIR" || echo "$SKILLS_DIR")"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SKILLS_DIR="$REPO_ROOT/skills"
+PYTHON_DIR="$(command -v cygpath >/dev/null 2>&1 && cygpath -w "$REPO_ROOT" || echo "$REPO_ROOT")"
+mkdir -p "$SKILLS_DIR"
 TMP_BASE=$(mktemp -d)
 trap 'rm -rf "$TMP_BASE"' EXIT
 
@@ -115,8 +117,8 @@ while IFS=$'\t' read -r name repo mode payload; do
   printf '    克隆 https://github.com/%s ... ' "$repo"
   repo_dir=$(get_clone "$repo") || continue
 
-  # 备份旧版本到 .backup/<name>/（Claude Code 不会扫描隐藏目录）
-  BACKUP_DIR="$SKILLS_DIR/.backup"
+  # 备份旧版本到仓根 .backup/<name>/（位于 skills/ 之外，绝不被任何宿主扫描）
+  BACKUP_DIR="$REPO_ROOT/.backup"
   mkdir -p "$BACKUP_DIR"
   if [[ -d "$dest" ]]; then
     rm -rf "$BACKUP_DIR/$name"
@@ -172,19 +174,19 @@ for item in json.loads(sys.argv[1]):
 done < <(read_skills)
 
 echo
-log "完成！如需回滚某个 skill: rm -rf <skill> && cp -r .backup/<skill> <skill>"
+log "完成！如需回滚某个 skill: rm -rf skills/<skill> && cp -r .backup/<skill> skills/<skill>"
 echo
 
 # 如果在 git 仓库中，显示变更提示
-if git -C "$SKILLS_DIR" rev-parse --git-dir >/dev/null 2>&1; then
-  changed=$(git -C "$SKILLS_DIR" status --short | grep -v '^\?\? \.backup/' | grep -v '^\?\? 说明' || true)
+if git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
+  changed=$(git -C "$REPO_ROOT" status --short | grep -v '^\?\? \.backup/' | grep -v '^\?\? 说明' || true)
   if [[ -n "$changed" ]]; then
     printf '\033[33m─────────────────────────────────────────\033[0m\n'
     printf '\033[33m  有变更尚未提交到 GitHub：\033[0m\n'
     printf '%s\n' "$changed" | sed 's/^/    /'
     printf '\033[33m─────────────────────────────────────────\033[0m\n'
     printf '  git -C "%s" add -A && git -C "%s" commit -m "update skills" && git -C "%s" push\n' \
-      "$SKILLS_DIR" "$SKILLS_DIR" "$SKILLS_DIR"
+      "$REPO_ROOT" "$REPO_ROOT" "$REPO_ROOT"
   else
     printf '  已是最新，无需提交。\n'
   fi
@@ -193,12 +195,12 @@ fi
 # ─── DSH 插件 staging 自动重建（维护者便利；非 DSH 安装路径，安装仍走 @iasiv5/dsh-skills 插件）───
 # 仅当 dsh-plugin 依赖已就绪（跑过 npm ci）才自动执行；未就绪则提示跳过，不阻塞本脚本主职。
 # 失败语义：内容更新已落盘，构建失败只是打包门禁拒绝——修复后单独重跑即可，内容不丢。
-DSH_PLUGIN_DIR="$SKILLS_DIR/dsh-plugin"
+DSH_PLUGIN_DIR="$REPO_ROOT/dsh-plugin"
 if [[ -d "$DSH_PLUGIN_DIR/node_modules" ]]; then
   echo
-  log "重建 DSH 插件 staging（dsh-plugin/skills + skills-manifest.json）"
+  log "重建 DSH 插件 staging（dsh-plugin/skills + skills-manifest.json）并校验/同步 6 份多宿主清单"
   if (cd "$DSH_PLUGIN_DIR" && npm run build); then
-    log "✓ dsh-plugin 已同步。发版：git add -A && git commit && git push && git tag vX.Y.Z && git push origin vX.Y.Z（CI 发布后 dshm_upgrade）"
+    log "✓ dsh-plugin 与 6 份多宿主清单已同步。发版：git add -A && git commit && git push && git tag vX.Y.Z && git push origin vX.Y.Z（CI 发布后 dshm upgrade）"
   else
     fail "dsh-plugin 打包门禁未过——内容已同步到仓库，但打包被拒绝；修复后重跑: cd \"$DSH_PLUGIN_DIR\" && npm run build"
     exit 1

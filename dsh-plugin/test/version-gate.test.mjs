@@ -85,3 +85,41 @@ test("gate tolerates the 0.0.0-stage placeholder entry", () => {
   }));
   assert.equal(r.ok, true);
 });
+
+test("allowAlreadyPublished permits reruns for an already-published version while keeping identity checks", () => {
+  const rerunOk = checkGate(base({
+    tag: "v1.3.8",
+    pkgVersion: "1.3.8",
+    publishedVersions: ["1.3.7", "1.3.8"],
+    allowAlreadyPublished: true
+  }));
+  assert.equal(rerunOk.ok, true);
+
+  const strictFail = checkGate(base({
+    tag: "v1.3.8",
+    pkgVersion: "1.3.8",
+    publishedVersions: ["1.3.7", "1.3.8"],
+    allowAlreadyPublished: false
+  }));
+  assert.equal(strictFail.ok, false);
+  assert.match(strictFail.reason, /strictly greater/);
+
+  const badTag = checkGate(base({
+    tag: "v1.3.9",
+    pkgVersion: "1.3.8",
+    publishedVersions: ["1.3.7", "1.3.8"],
+    allowAlreadyPublished: true
+  }));
+  assert.equal(badTag.ok, false);
+  assert.match(badTag.reason, /!= package\.json version/);
+
+  const emptyManifest = checkGate(base({
+    tag: "v1.3.8",
+    pkgVersion: "1.3.8",
+    currentNames: new Set(),
+    publishedVersions: ["1.3.7", "1.3.8"],
+    allowAlreadyPublished: true
+  }));
+  assert.equal(emptyManifest.ok, false);
+  assert.match(emptyManifest.reason, /missing\/empty/);
+});

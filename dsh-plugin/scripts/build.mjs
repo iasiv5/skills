@@ -10,12 +10,19 @@ import { join, relative, resolve } from "node:path";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
+import {
+  MANIFEST_PATHS,
+  applyVersionToManifest,
+  validateMultiHarnessManifests
+} from "./plugin-manifests.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const pluginRoot = resolve(scriptDir, "..");
 const repoRoot = resolve(pluginRoot, "..");
+const sourceSkillsDir = join(repoRoot, "skills");
 const stagedSkillsDir = join(pluginRoot, "skills");
 const manifestPath = join(pluginRoot, "skills-manifest.json");
+const packageJsonPath = join(pluginRoot, "package.json");
 const checkMode = process.argv.includes("--check");
 
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u;
@@ -44,13 +51,14 @@ function fail(message) {
 // --- discovery ---------------------------------------------------------------
 
 async function discoverSkillDirs() {
-  const entries = await readdir(repoRoot, { withFileTypes: true });
+  if (!existsSync(sourceSkillsDir)) return [];
+  const entries = await readdir(sourceSkillsDir, { withFileTypes: true });
   const dirs = [];
   const excluded = [];
   for (const entry of entries) {
     if (entry.name.startsWith(".")) continue;
     if (!entry.isDirectory()) continue;
-    if (!existsSync(join(repoRoot, entry.name, "SKILL.md"))) continue;
+    if (!existsSync(join(sourceSkillsDir, entry.name, "SKILL.md"))) continue;
     if (PACKAGING_EXCLUDE.has(entry.name)) {
       excluded.push(entry.name);
       continue;
@@ -151,7 +159,7 @@ function checkReferences(dirName, dirPath, body, stagedDirs) {
     clean = clean.replace(/^\.\//, "").replace(/[,.;:]+$/, "");
     if (clean.length === 0) continue;
     const target = resolve(dirPath, clean);
-    const rel = relative(repoRoot, target);
+    const rel = relative(sourceSkillsDir, target).replaceAll("\\", "/");
     const escapesRepo = rel.startsWith("..");
     if (escapesRepo) {
       if (existsSync(target)) {
@@ -183,7 +191,7 @@ function checkReferences(dirName, dirPath, body, stagedDirs) {
 // --- staging + manifest ------------------------------------------------------
 
 async function stageSkillDir(dirName) {
-  const source = join(repoRoot, dirName);
+  const source = join(sourceSkillsDir, dirName);
   const target = join(stagedSkillsDir, dirName);
   await rm(target, { recursive: true, force: true });
   await cp(source, target, { recursive: true });
@@ -223,7 +231,7 @@ async function verifyStagedSync(records) {
     return;
   }
   const sourceMaps = new Map();
-  for (const record of records) sourceMaps.set(record.dir, await hashTree(join(repoRoot, record.dir)));
+  for (const record of records) sourceMaps.set(record.dir, await hashTree(join(sourceSkillsDir, record.dir)));
   const stagedDirs = (await readdir(stagedSkillsDir)).sort();
   const expectedDirs = records.map((r) => r.dir).sort();
   if (stagedDirs.join(",") !== expectedDirs.join(",")) {
@@ -246,27 +254,84 @@ async function verifyStagedSync(records) {
   }
   const expected = computeManifest(records);
   const actual = await readFile(manifestPath, { encoding: "utf8" });
-  if (actual.trim() !== JSON.stringify(expected, null, 2) + "\n") {
+  if (actual.replace(/\r\n/g, "\n").trimEnd() !== JSON.stringify(expected, null, 2)) {
     fail("--check: skills-manifest.json out of sync with source frontmatter");
   }
 }
 
-// --- gate 4: pack report ------------------------------------------------------
+// --- gate 4: multi-harness manifests sync + validation -----------------------
 
-function packReport() {
-  const result = spawnSync("npm", ["pack", "--dry-run"], { cwd: pluginRoot, encoding: "utf8" });
-  if (result.status !== 0) {
-    fail(`npm pack --dry-run failed (exit ${result.status})`);
-    if (result.stderr) process.stderr.write(result.stderr.split("\n").filter((l) => !l.startsWith("npm notice")).join("\n"));
+async function syncAndValidateMultiHarnessManifests() {
+  let pkg;
+  try {
+    pkg = JSON.parse(await readFile(packageJsonPath, { encoding: "utf8" }));
+  } catch (error) {
+    fail(`cannot read package.json: ${error.message}`);
     return;
   }
-  const notices = (result.stderr ?? "").split("\n").filter((line) => line.startsWith("npm notice"));
-  // Hard exclusion assertions (fail-closed): dev trees and test scaffolding must
-  // never enter the tarball, regardless of the files whitelist.
+  const manifestsByPath = {};
+  let parseFailed = false;
+  for (const rel of MANIFEST_PATHS) {
+    const full = join(repoRoot, rel);
+    if (!existsSync(full)) {
+      fail(`${rel}: missing (required for multi-harness plugin layout)`);
+      parseFailed = true;
+      continue;
+    }
+    try {
+      manifestsByPath[rel] = JSON.parse(await readFile(full, { encoding: "utf8" }));
+    } catch (error) {
+      fail(`${rel}: JSON parse error: ${error.message}`);
+      parseFailed = true;
+    }
+  }
+  if (parseFailed) return;
+
+  const hasFile = (rel) => existsSync(join(repoRoot, rel));
+  const structuralErrors = validateMultiHarnessManifests(manifestsByPath, { hasFile });
+  if (structuralErrors.length > 0) {
+    for (const message of structuralErrors) fail(message);
+    return;
+  }
+  if (!checkMode) {
+    const { writeFile } = await import("node:fs/promises");
+    for (const rel of MANIFEST_PATHS) {
+      const { changed, next } = applyVersionToManifest(rel, manifestsByPath[rel], pkg.version);
+      if (changed) {
+        manifestsByPath[rel] = next;
+        await writeFile(join(repoRoot, rel), JSON.stringify(next, null, 2) + "\n", { encoding: "utf8" });
+        console.log(`${rel} version synced -> ${pkg.version}`);
+      }
+    }
+  }
+  const versionErrors = validateMultiHarnessManifests(manifestsByPath, {
+    pkgVersion: pkg.version,
+    hasFile
+  });
+  for (const message of versionErrors) fail(message);
+}
+
+// --- gate 5: pack report ------------------------------------------------------
+
+function packReport() {
+  const result = process.platform === "win32"
+    ? spawnSync("npm pack --dry-run", { cwd: pluginRoot, encoding: "utf8", shell: true })
+    : spawnSync("npm", ["pack", "--dry-run"], { cwd: pluginRoot, encoding: "utf8" });
+  if (result.status !== 0) {
+    fail(`npm pack --dry-run failed (exit ${result.status})`);
+    if (result.stderr) process.stderr.write(result.stderr.split(/\r?\n/).filter((l) => !l.startsWith("npm notice")).join("\n"));
+    return;
+  }
+  const notices = (result.stderr ?? "").split(/\r?\n/).filter((line) => line.startsWith("npm notice"));
+  // Hard exclusion assertions (fail-closed): dev trees, test scaffolding, and
+  // non-DSH manifests must never enter the DSH npm tarball.
   for (const line of notices) {
-    if (/npm notice (node_modules\/|test\/|scripts\/|\.github\/)/.test(line)) {
+    if (/npm notice\s+(?:\S+\s+)?(node_modules\/|test\/|scripts\/|\.github\/|\.claude-plugin\/|\.codex-plugin\/|\.cursor-plugin\/|\.agents\/|plugin\.json\s*$)/.test(line)) {
       fail(`pack listing contains forbidden path: ${line.trim()}`);
     }
+  }
+  if (!notices.some((line) => /\sskills-manifest\.json\s*$/.test(line))) {
+    fail("pack listing missing required file: skills-manifest.json");
   }
   const interesting = notices.filter((line) => /Tarball Details|package size|total files|filename/i.test(line));
   console.log(interesting.join("\n"));
@@ -276,23 +341,24 @@ function packReport() {
 
 const dirs = await discoverSkillDirs();
 if (dirs.length === 0) {
-  console.error(`build: 0 skill directories discovered under ${repoRoot} — nothing to do`);
+  console.error(`build: 0 skill directories discovered under ${sourceSkillsDir} — nothing to do`);
   process.exit(1);
 }
 
 const records = [];
 for (const dir of dirs) {
-  const parsed = await parseFrontmatter(dir, join(repoRoot, dir));
+  const parsed = await parseFrontmatter(dir, join(sourceSkillsDir, dir));
   records.push({ dir, ...parsed });
 }
 
 checkUniqueNames(records);
 let warningCount = 0;
-for (const record of records) warningCount += checkReferences(record.dir, join(repoRoot, record.dir), record.body, dirs);
+for (const record of records) warningCount += checkReferences(record.dir, join(sourceSkillsDir, record.dir), record.body, dirs);
+await syncAndValidateMultiHarnessManifests();
 
 if (checkMode) {
   await verifyStagedSync(records);
-} else {
+} else if (errors.length === 0) {
   await rm(stagedSkillsDir, { recursive: true, force: true });
   for (const dir of dirs) await stageSkillDir(dir);
   const manifest = computeManifest(records);

@@ -28,25 +28,20 @@ jobs:
         run: npm ci
       - name: Build (stage skills + manifest + gates)
         run: npm run build
+      - name: Guard — multi-harness manifests committed in sync with package.json
+        run: |
+          if ! git -C .. diff --exit-code -- \
+            plugin.json \
+            .claude-plugin/plugin.json \
+            .claude-plugin/marketplace.json \
+            .codex-plugin/plugin.json \
+            .agents/plugins/marketplace.json \
+            .cursor-plugin/plugin.json; then
+            echo "::error::multi-harness plugin manifests in tag ${GITHUB_REF_NAME} are out of sync with dsh-plugin/package.json — run npm run build, commit, and re-tag"
+            exit 1
+          fi
       - name: Unit tests
         run: npm test
-      - name: Verify tag ↔ package version identity + semver-by-manifest gate
-        # After build: the gate reads skills-manifest.json, which the build stages.
-        run: node scripts/version-gate.mjs "${GITHUB_REF_NAME}"
-      - name: Pack the install artifact
-        run: mkdir -p ../.artifacts && npm pack --pack-destination ../.artifacts
-      - name: Artifact load smoke (packed tarball, not the worktree)
-        run: |
-          set -eu
-          cd ../.artifacts
-          tar -xzf iasiv5-dsh-skills-*.tgz
-          node --check package/lib/index.js
-          node --input-type=module -e "
-            import { apply, name } from './package/lib/index.js';
-            if (name !== 'iasi-skills') throw new Error('bad plugin name: ' + name);
-            if (typeof apply !== 'function') throw new Error('apply() missing');
-            console.log('artifact host load OK:', name);
-          "
       - name: Check whether the version is already on npm (rerun safety)
         id: npm-state
         run: |
@@ -56,6 +51,38 @@ jobs:
           else
             echo "published=false" >> "$GITHUB_OUTPUT"
           fi
+      - name: Verify tag ↔ package version identity + semver-by-manifest gate
+        # After build: the gate reads skills-manifest.json, which the build stages.
+        # On reruns where npm publish already succeeded, identity + manifest checks
+        # still run while the strict-greater check is bypassed so GitHub Release
+        # can recover cleanly.
+        run: |
+          if [ "${{ steps.npm-state.outputs.published }}" = "true" ]; then
+            node scripts/version-gate.mjs "${GITHUB_REF_NAME}" --allow-already-published
+          else
+            node scripts/version-gate.mjs "${GITHUB_REF_NAME}"
+          fi
+      - name: Pack the install artifact
+        run: mkdir -p ../.artifacts && npm pack --pack-destination ../.artifacts
+      - name: Artifact load smoke (packed tarball, not the worktree)
+        run: |
+          set -eu
+          cd ../.artifacts
+          tar -xzf iasiv5-dsh-skills-*.tgz
+          node --check package/lib/index.js
+          node --input-type=module -e "
+            import { existsSync, readFileSync } from 'node:fs';
+            import { apply, name } from './package/lib/index.js';
+            if (name !== 'iasi-skills') throw new Error('bad plugin name: ' + name);
+            if (typeof apply !== 'function') throw new Error('apply() missing');
+            const manifest = JSON.parse(readFileSync('./package/skills-manifest.json', 'utf8'));
+            for (const s of manifest.skills) {
+              if (!existsSync('./package/skills/' + s.dir + '/SKILL.md')) {
+                throw new Error('missing staged SKILL.md for ' + s.dir);
+              }
+            }
+            console.log('artifact host load OK:', name, '(' + manifest.skills.length + ' skills)');
+          "
       - name: Publish to npm via OIDC trusted publishing
         if: steps.npm-state.outputs.published != 'true'
         run: |
@@ -75,9 +102,11 @@ jobs:
           elif [ "$rc" -ne 0 ]; then
             exit "$rc"
           fi
-      - name: Create the GitHub Release
-        if: steps.npm-state.outputs.published != 'true'
+      - name: Create or update the GitHub Release
+        # Idempotent on reruns: updates existing release/asset if present, or creates
+        # it if a previous run failed after npm publish.
         uses: softprops/action-gh-release@v2
         with:
-          files: skills/.artifacts/iasiv5-dsh-skills-*.tgz
+          files: .artifacts/iasiv5-dsh-skills-*.tgz
+          fail_on_unmatched_files: true
           generate_release_notes: true

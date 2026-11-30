@@ -1,6 +1,6 @@
 # NOTICE — 第三方归属与许可汇总
 
-本包（`@iasiv5/dsh-skills`）收录 iasiv5/skills 仓库中的全部 **28 个** agent skill（20 个上游第三方 + 8 个本地自研；19 个模型可自动触发 + 9 个仅斜杠调用）。收录遵循 as-is 原则（不裁剪上游文件）；**1 个 skill 因上游许可缺失而被排除在包外**（见下节）。各收录 skill 目录内的原许可文件原样保留；本文件汇总归属与许可状态。核查方法与逐 skill 台账见维护者审计档案（2026-11）。
+本包（`@iasiv5/dsh-skills`）收录 iasiv5/skills 仓库 `skills/` 中的全部 **33 个** agent skill（20 个上游第三方 + 13 个本地自研；19 个模型可自动触发 + 14 个仅斜杠调用）。收录遵循 as-is 原则（不裁剪上游文件）；**1 个 skill 因上游许可缺失而被排除在包外**（见下节）。各收录 skill 目录内的原许可文件原样保留；本文件汇总归属与许可状态。核查方法与逐 skill 台账见维护者审计档案（2026-11）。
 
 ## Apache-2.0
 
@@ -26,11 +26,11 @@
 ## AGPL-3.0
 
 - **guizang-ppt-skill** — op7418/guizang-ppt-skill（目录内 `LICENSE`，GNU AGPL-3.0）。逐字收录（未修改）；AGPL 许可证随目录完整分发。
-- **guizang-social-card-skill** — op7418/guizang-ppt-skill（目录内 `LICENSE`，GNU AGPL-3.0）。同上。
+- **guizang-social-card-skill** — op7418/guizang-social-card-skill（目录内 `LICENSE`，GNU AGPL-3.0）。同上。
 
 ## 本地自研（iasiv5 仓库维护，无上游归属义务）
 
-brainstorming、cleanup、code-review、eli5、grill-with-docs*、handoff、npm-name-claim、wechat-draft、writing-plans（*grill-with-docs 为 mattpocock 上游冻结同步，已列 MIT 节）
+ag-wb-2d3d-mix-sketch、ag-wb-data-story-xkcd、ag-wb-engineering-slides、ag-wb-graphic-recording、ag-wb-newyorker-cartoon、brainstorming、cleanup、code-review、eli5、grill-with-docs*、handoff、npm-name-claim、wechat-draft、writing-plans（*grill-with-docs 为 mattpocock 上游冻结同步，已列 MIT 节）
 
 ---
 

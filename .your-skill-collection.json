@@ -26,14 +26,19 @@
     "Geek-skills-xuefeng-method":        { "level": 1, "repo": "staruhub/ClaudeSkills", "subdir": "skills/Geek-skills-xuefeng-method" }
   },
   "local": {
-    "brainstorming":  { "level": 2 },
-    "writing-plans":  { "level": 1 },
-    "cleanup":        { "level": 2 },
-    "handoff":        { "level": 2 },
-    "code-review":    { "level": 1 },
-    "wechat-draft":   { "level": 2 },
-    "npm-name-claim": { "level": 1 },
-    "eli5":           { "level": 2 }
+    "ag-wb-2d3d-mix-sketch":     { "level": 2 },
+    "ag-wb-data-story-xkcd":     { "level": 2 },
+    "ag-wb-engineering-slides":  { "level": 2 },
+    "ag-wb-graphic-recording":   { "level": 2 },
+    "ag-wb-newyorker-cartoon":   { "level": 2 },
+    "brainstorming":             { "level": 2 },
+    "writing-plans":             { "level": 1 },
+    "cleanup":                   { "level": 2 },
+    "handoff":                   { "level": 2 },
+    "code-review":               { "level": 1 },
+    "wechat-draft":              { "level": 2 },
+    "npm-name-claim":            { "level": 1 },
+    "eli5":                      { "level": 2 }
   },
   "skip": [
     "Geek-skills-wechat-article-writer"

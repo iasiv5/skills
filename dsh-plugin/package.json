@@ -41,7 +41,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test test/provider.test.mjs"
+    "test": "node --test test/provider.test.mjs test/version-gate.test.mjs test/plugin-manifests.test.mjs"
   },
   "devDependencies": {
     "yaml": "^2.6.0"

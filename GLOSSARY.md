@@ -31,9 +31,17 @@ skill "反例段"的挑选标准：用已知失败案例（`test-prompts.json`�
 
 salvage 一条 skill 规则时的判据：按"中模型在情境里能否检索到它"分两类。**微妙情境守卫**（如 silent drift、跨轮矛盾）——情境需先被识别再检索，中模型易漏，须 co-locate 到触发点 PHASE + leading-word 锚，并以测试用例验证；测不过则前台化为"信号 → 动作"。**泛化结构规则**（如多子系统拆分、可视化降级）——情境里易检索，直接 defer 到正面规则 single source 即可，重复才是病。本轴调和 `test-mapped failure mode`（保留信号）与 `中模型校准`（压缩非重复）的张力：要不要前台化重复一条规则，由检索难度决定。
 
-## 源目录与打包副本 (source skills/ vs staged dsh-plugin/skills/)
+## 源目录与打包副本 (skills/ vs staged dsh-plugin/skills/)
 
-根 `skills/` 是 skill 内容的**唯一编辑源**；`dsh-plugin/skills/` 只是发版构建时临时同步出的副本（gitignore，不入库）。_Avoid_：在 `dsh-plugin/skills/` 里直接改内容、或手工维护第二份 skill 集合。
+仓库根下的 `skills/` 子目录是 skill 内容的**唯一编辑源**（被 Antigravity、Claude Code、Codex、Cursor、`npx skills` 直接消费）；`dsh-plugin/skills/` 只是 DSH 发版构建时从 `../skills/` 临时同步出的副本（gitignore，不入库）。_Avoid_：根 `skills/`（指仓库本身）、在 `dsh-plugin/skills/` 里直接改内容、手工维护第二份 skill 集合。
+
+## 多宿主插件清单 (multi-harness plugin manifests)
+
+位于仓库根及各宿主隐藏目录的 6 份静态插件/市场声明文件（`plugin.json`、`.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json`、`.codex-plugin/plugin.json`、`.agents/plugins/marketplace.json`、`.cursor-plugin/plugin.json`），共同指向同一 `skills/` 源目录，版本号均以 `dsh-plugin/package.json` 为唯一真源自动对齐。_Avoid_：只读分发分支、各宿主独立维护版本号。
+
+## 发版壳 (publish shell)
+
+特指 `dsh-plugin/` 子目录——承载 `@iasiv5/dsh-skills` 的 npm 打包配置、DSH 运行时入口（`lib/index.js`、`cordis.patch.yml`）、构建与版本门禁脚本，以及锁文件与临时 staging 产物，使仓库根目录保持纯多宿主插件的洁净形态。_Avoid_：把 npm 依赖或 `skills-manifest.json` 放到仓库根。
 
 ## 内置 skill (bundled skill)
 

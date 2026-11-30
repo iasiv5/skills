@@ -1,7 +1,9 @@
 # @iasiv5/dsh-skills
-[![CI](https://img.shields.io/github/actions/workflow/status/iasiv5/skills/ci.yml?branch=main&label=CI)](https://github.com/iasiv5/skills/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/@iasiv5/dsh-skills?label=npm)](https://www.npmjs.com/package/@iasiv5/dsh-skills) [![License](https://img.shields.io/github/license/iasiv5/skills?label=License)](./LICENSE) ![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5%20verified-2563eb)
+[![CI](https://img.shields.io/github/actions/workflow/status/iasiv5/skills/ci.yml?branch=main&label=CI)](https://github.com/iasiv5/skills/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/@iasiv5/dsh-skills?label=npm)](https://www.npmjs.com/package/@iasiv5/dsh-skills) [![License](https://img.shields.io/github/license/iasiv5/skills?label=License)](../LICENSE) ![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5%20verified-2563eb)
 
-DeepSeek Harness 插件：把 [iasiv5/skills](https://github.com/iasiv5/skills) 仓库的 skill 合集以 **bundled skill** 方式注册进 DSH 宿主 skill 注册表——安装插件即用，**不再需要**把 skill 拷贝进 `.agents/skills/` 或 `.dsh/skills/`。
+DeepSeek Harness 插件：把 [iasiv5/skills](https://github.com/iasiv5/skills) 仓库 `skills/` 下的 skill 合集以 **bundled skill** 方式注册进 DSH 宿主 skill 注册表——安装插件即用，**不再需要**把 skill 拷贝进 `.agents/skills/` 或 `.dsh/skills/`。
+
+> 如需在 **Antigravity、Claude Code、OpenAI Codex、Cursor** 中使用同一套 skill，仓库根目录本身已是原生多宿主插件仓，安装方式见[仓库根 README](../README.md)。
 
 ## 安装
 
@@ -19,7 +21,7 @@ dsh plugin --profile web add @iasiv5/dsh-skills
 
 ## 内容与许可
 
-- skill 清单：见仓库根 README；本包按 as-is 收录（不裁剪上游文件）。
+- skill 清单：见仓库 `skills/` 与根 README；本包按 as-is 收录（不裁剪上游文件）。
 - 许可归属：见 [NOTICE.md](./NOTICE.md)。docx/pdf/xlsx 上游（anthropics/skills）已转 Apache-2.0 随包分发；impeccable（pbakaus/impeccable，Apache-2.0）自 v1.2.0 收录。
 
 ## 更新
