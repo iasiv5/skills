@@ -41,7 +41,18 @@ const REF_PREFIX_RE = /^(?:scripts|assets|references|docs)\//;
 // 2026-11 sync; owner re-decision 2026-11-08): redistribution is now allowed,
 // so they are packaged again.
 // Audit record: ~/.dsh-research/dsh-skills-plan-review/license-audit-2026-11.md
-const PACKAGING_EXCLUDE = new Set(["remotion-best-practices"]);
+const LICENSE_EXCLUDE = new Set(["remotion-best-practices"]);
+// Host-specific packaging exclusions (owner decision, 2026-11-30): the five
+// ag-wb-* skills target the Antigravity / WorkBuddy whiteboard hosts only.
+// They stay in the repo (AG / Claude Code / Codex / Cursor consume skills/
+// directly) but are NOT packaged into the DSH npm tarball.
+const HOST_EXCLUDE = new Set([
+  "ag-wb-2d3d-mix-sketch",
+  "ag-wb-data-story-xkcd",
+  "ag-wb-engineering-slides",
+  "ag-wb-graphic-recording",
+  "ag-wb-newyorker-cartoon",
+]);
 
 const errors = [];
 function fail(message) {
@@ -54,18 +65,24 @@ async function discoverSkillDirs() {
   if (!existsSync(sourceSkillsDir)) return [];
   const entries = await readdir(sourceSkillsDir, { withFileTypes: true });
   const dirs = [];
-  const excluded = [];
+  const excludedLicense = [];
+  const excludedHost = [];
   for (const entry of entries) {
     if (entry.name.startsWith(".")) continue;
     if (!entry.isDirectory()) continue;
     if (!existsSync(join(sourceSkillsDir, entry.name, "SKILL.md"))) continue;
-    if (PACKAGING_EXCLUDE.has(entry.name)) {
-      excluded.push(entry.name);
+    if (LICENSE_EXCLUDE.has(entry.name)) {
+      excludedLicense.push(entry.name);
+      continue;
+    }
+    if (HOST_EXCLUDE.has(entry.name)) {
+      excludedHost.push(entry.name);
       continue;
     }
     dirs.push(entry.name);
   }
-  if (excluded.length > 0) console.log(`excluded from package (license policy): ${excluded.sort().join(", ")}`);
+  if (excludedLicense.length > 0) console.log(`excluded from package (license policy): ${excludedLicense.sort().join(", ")}`);
+  if (excludedHost.length > 0) console.log(`excluded from package (host-specific policy): ${excludedHost.sort().join(", ")}`);
   return dirs.sort();
 }
 
