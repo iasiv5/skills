@@ -15,6 +15,7 @@ import {
   applyVersionToManifest,
   validateMultiHarnessManifests
 } from "./plugin-manifests.mjs";
+import { HOST_EXCLUDE, LICENSE_EXCLUDE, PACK_FORBIDDEN_NOTICE_RE } from "./packaging-policy.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const pluginRoot = resolve(scriptDir, "..");
@@ -31,29 +32,9 @@ const BOOL_TRUE = new Set([true, 1, "1", "true", "yes", "on"]);
 const BOOL_FALSE = new Set([false, 0, "0", "false", "no", "off"]);
 const REF_PREFIX_RE = /^(?:scripts|assets|references|docs)\//;
 
-// License-driven packaging exclusions (owner decisions D4/D5, 2026-11-01):
-//   remotion-best-practices — upstream ships no content license
-//     (remotion-dev/skills). Its remotion-license subskill (synced at upstream
-//     4.0.541) documents the Remotion *software* license (remotion.pro), not a
-//     license for the skills content, so the exclusion stands.
-// docx / pdf / xlsx were excluded under the same policy until upstream
-// (anthropics/skills) relicensed them to Apache-2.0 (LICENSE.txt replaced,
-// 2026-11 sync; owner re-decision 2026-11-08): redistribution is now allowed,
-// so they are packaged again.
-// Audit record: ~/.dsh-research/dsh-skills-plan-review/license-audit-2026-11.md
-const LICENSE_EXCLUDE = new Set(["remotion-best-practices"]);
-// Host-specific packaging exclusions (owner decision, 2026-11-30): the five
-// ag-wb-* skills target the Antigravity / WorkBuddy whiteboard hosts only.
-// They stay in the repo (AG / Claude Code / Codex / Cursor consume skills/
-// directly) but are NOT packaged into the DSH npm tarball.
-const HOST_EXCLUDE = new Set([
-  "ag-wb-2d3d-mix-sketch",
-  "ag-wb-data-story-xkcd",
-  "ag-wb-engineering-slides",
-  "ag-wb-graphic-recording",
-  "ag-wb-newyorker-cartoon",
-]);
-
+// DSH tarball composition policy (license + host-specific exclusions, pack
+// assertion) lives in ./packaging-policy.mjs — single source of truth, shared
+// with test/packaging-policy.test.mjs (drift guard, retro 2026-11-30 F1).
 const errors = [];
 function fail(message) {
   errors.push(message);
@@ -340,10 +321,11 @@ function packReport() {
     return;
   }
   const notices = (result.stderr ?? "").split(/\r?\n/).filter((line) => line.startsWith("npm notice"));
-  // Hard exclusion assertions (fail-closed): dev trees, test scaffolding, and
-  // non-DSH manifests must never enter the DSH npm tarball.
+  // Hard exclusion assertions (fail-closed): dev trees, test scaffolding, AG/WB
+  // host-only skills, and non-DSH manifests must never enter the DSH npm tarball.
+  // Patterns live in packaging-policy.mjs (single source of truth).
   for (const line of notices) {
-    if (/npm notice\s+(?:\S+\s+)?(node_modules\/|test\/|scripts\/|\.github\/|\.claude-plugin\/|\.codex-plugin\/|\.cursor-plugin\/|\.agents\/|plugin\.json\s*$)/.test(line)) {
+    if (PACK_FORBIDDEN_NOTICE_RE.test(line)) {
       fail(`pack listing contains forbidden path: ${line.trim()}`);
     }
   }
