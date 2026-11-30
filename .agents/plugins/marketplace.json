@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "iasiv5-skills",
-      "version": "1.3.9",
+      "version": "1.3.10",
       "description": "Curated Agent Skills collection (𝓲-Collection) from github.com/iasiv5/skills.",
       "source": {
         "source": "local",
