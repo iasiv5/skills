@@ -30,7 +30,7 @@
 
 ## 本地自研（iasiv5 仓库维护，无上游归属义务）
 
-ag-wb-2d3d-mix-sketch、ag-wb-data-story-xkcd、ag-wb-engineering-slides、ag-wb-graphic-recording、ag-wb-newyorker-cartoon（五项 ag-wb-* 为 AG/WorkBuddy 专用，不随本 DSH 包分发，仅存仓库）、brainstorming、cleanup、code-review、eli5、grill-with-docs*、handoff、npm-name-claim、wechat-draft、writing-plans（*grill-with-docs 为 mattpocock 上游冻结同步，已列 MIT 节）
+wb-2d3d-mix-sketch、wb-data-story-xkcd、wb-engineering-slides、wb-graphic-recording、wb-newyorker-cartoon（五项 wb-* 为 WorkBuddy 专用，不随本 DSH 包分发，仅存仓库）、brainstorming、cleanup、code-review、eli5、grill-with-docs*、handoff、npm-name-claim、wechat-draft、writing-plans（*grill-with-docs 为 mattpocock 上游冻结同步，已列 MIT 节）
 
 ---
 

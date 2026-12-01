@@ -26,11 +26,11 @@
     "Geek-skills-xuefeng-method":        { "level": 1, "repo": "staruhub/ClaudeSkills", "subdir": "skills/Geek-skills-xuefeng-method" }
   },
   "local": {
-    "ag-wb-2d3d-mix-sketch":     { "level": 2 },
-    "ag-wb-data-story-xkcd":     { "level": 2 },
-    "ag-wb-engineering-slides":  { "level": 2 },
-    "ag-wb-graphic-recording":   { "level": 2 },
-    "ag-wb-newyorker-cartoon":   { "level": 2 },
+    "wb-2d3d-mix-sketch":        { "level": 2 },
+    "wb-data-story-xkcd":        { "level": 2 },
+    "wb-engineering-slides":     { "level": 2 },
+    "wb-graphic-recording":      { "level": 2 },
+    "wb-newyorker-cartoon":      { "level": 2 },
     "brainstorming":             { "level": 2 },
     "writing-plans":             { "level": 1 },
     "cleanup":                   { "level": 2 },

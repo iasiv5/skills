@@ -14,22 +14,22 @@
 // Audit record: ~/.dsh-research/dsh-skills-plan-review/license-audit-2026-11.md
 export const LICENSE_EXCLUDE = new Set(["remotion-best-practices"]);
 
-// Host-specific packaging exclusions (owner decision, 2026-11-30): the five
-// ag-wb-* skills target the Antigravity / WorkBuddy whiteboard hosts only.
-// They stay in the repo (AG / Claude Code / Codex / Cursor consume skills/
-// directly) but are NOT packaged into the DSH npm tarball.
+// Host-specific packaging exclusions (owner decision, 2026-11-30; narrowed to
+// WorkBuddy-only wb-* in ADR-0005, 2026-12-01): the five wb-* skills depend on
+// WorkBuddy's built-in ImageGen tool. They stay in skills/ for WorkBuddy to
+// consume directly, but are NOT packaged into the DSH npm tarball.
 export const HOST_EXCLUDE = new Set([
-  "ag-wb-2d3d-mix-sketch",
-  "ag-wb-data-story-xkcd",
-  "ag-wb-engineering-slides",
-  "ag-wb-graphic-recording",
-  "ag-wb-newyorker-cartoon",
+  "wb-2d3d-mix-sketch",
+  "wb-data-story-xkcd",
+  "wb-engineering-slides",
+  "wb-graphic-recording",
+  "wb-newyorker-cartoon",
 ]);
 
 // Fail-closed pack assertion over `npm pack --dry-run` notice lines (retro
 // 2026-11-30 F1): any tarball path matching this pattern fails the build.
 // dev trees, test scaffolding, and non-DSH manifests must never enter the DSH
-// npm tarball; the skills/ag-wb- alternative is prefix-based on purpose, so a
-// future ag-wb-* skill that HOST_EXCLUDE misses is still caught here.
+// npm tarball; the skills/wb- alternative is prefix-based on purpose, so a
+// future wb-* skill that HOST_EXCLUDE misses is still caught here.
 export const PACK_FORBIDDEN_NOTICE_RE =
-  /npm notice\s+(?:\S+\s+)?(node_modules\/|test\/|scripts\/|\.github\/|\.claude-plugin\/|\.codex-plugin\/|\.cursor-plugin\/|\.agents\/|skills\/ag-wb-|plugin\.json\s*$)/;
+  /npm notice\s+(?:\S+\s+)?(node_modules\/|test\/|scripts\/|\.github\/|\.claude-plugin\/|\.codex-plugin\/|\.cursor-plugin\/|\.agents\/|skills\/wb-|plugin\.json\s*$)/;

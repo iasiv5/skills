@@ -321,8 +321,8 @@ function packReport() {
     return;
   }
   const notices = (result.stderr ?? "").split(/\r?\n/).filter((line) => line.startsWith("npm notice"));
-  // Hard exclusion assertions (fail-closed): dev trees, test scaffolding, AG/WB
-  // host-only skills, and non-DSH manifests must never enter the DSH npm tarball.
+  // Hard exclusion assertions (fail-closed): dev trees, test scaffolding,
+  // WorkBuddy host-only skills, and non-DSH manifests must never enter the DSH npm tarball.
   // Patterns live in packaging-policy.mjs (single source of truth).
   for (const line of notices) {
     if (PACK_FORBIDDEN_NOTICE_RE.test(line)) {

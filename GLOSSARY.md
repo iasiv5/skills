@@ -47,6 +47,10 @@ salvage 一条 skill 规则时的判据：按"中模型在情境里能否检索�
 
 随 npm 插件包发布、由插件 provider 在 host 启动时注册的 skill 实例。DSH 中优先级最低（rank 600），workspace 级与用户级同名副本会**遮蔽**它——装机机器必须清理 `~/.agents/skills/` 里的旧副本。_Avoid_：插件副本、插件目录安装。
 
+## 宿主专用 skill (host-specific skill)
+
+依赖特定宿主独有能力的 skill，仅由目标宿主直接消费。它仍保存在统一**源目录**中、以独立命名空间与通用 skill 区分，但不纳入跨宿主分发的**内置 skill**包。_Avoid_：双环境 skill、跨端图像 skill。
+
 ## provider 名
 
 插件在 host skill 注册表中的提供方标识（registry 里的 `provider` 字段），本仓取 npm 包名 `@iasiv5/dsh-skills`。

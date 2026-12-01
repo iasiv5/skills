@@ -1,52 +1,54 @@
 // packaging-policy.test.mjs — drift guard for the DSH tarball composition
-// policy (retro 2026-11-30 F1). The policy is single-sourced in
-// scripts/packaging-policy.mjs; these tests fail when repo content and policy
-// drift apart (a new ag-wb-* skill missing from HOST_EXCLUDE, a stale policy
-// name pointing at a removed skill, or a weakened pack assertion), not when
-// the policy is merely edited on purpose.
+// policy (retro 2026-11-30 F1) plus CI validation of host-specific wb-* skills
+// and .your-skill-collection.json inventory sync (ADR-0005, 2026-12-01).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdir } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { readdir, readFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parse as parseYaml } from "yaml";
 import {
   HOST_EXCLUDE,
   LICENSE_EXCLUDE,
   PACK_FORBIDDEN_NOTICE_RE
 } from "../scripts/packaging-policy.mjs";
 
-const repoSkillsDir = resolve(dirname(fileURLToPath(import.meta.url)), "../../skills");
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const repoSkillsDir = join(repoRoot, "skills");
+const collectionPath = join(repoRoot, ".your-skill-collection.json");
+const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u;
 
-test("HOST_EXCLUDE mirrors every ag-wb-* skill directory in the repo (both directions)", async () => {
+test("HOST_EXCLUDE mirrors every wb-* skill directory in the repo (both directions)", async () => {
   const entries = await readdir(repoSkillsDir, { withFileTypes: true });
-  const repoAgWb = entries
-    .filter((e) => e.isDirectory() && /^ag-wb-/.test(e.name))
+  const repoWb = entries
+    .filter((e) => e.isDirectory() && /^wb-/.test(e.name))
     .map((e) => e.name)
     .sort();
-  const policyAgWb = [...HOST_EXCLUDE].filter((n) => /^ag-wb-/.test(n)).sort();
+  const policyWb = [...HOST_EXCLUDE].filter((n) => /^wb-/.test(n)).sort();
   assert.deepEqual(
-    policyAgWb,
-    repoAgWb,
-    "HOST_EXCLUDE and the repo's ag-wb-* directories drifted apart — update scripts/packaging-policy.mjs together with skills/"
+    policyWb,
+    repoWb,
+    "HOST_EXCLUDE and the repo's wb-* directories drifted apart — update scripts/packaging-policy.mjs together with skills/"
   );
 });
 
-test("HOST_EXCLUDE entries are ag-wb-prefixed and disjoint from LICENSE_EXCLUDE", () => {
+test("HOST_EXCLUDE entries are wb-prefixed and disjoint from LICENSE_EXCLUDE", () => {
   assert.ok(HOST_EXCLUDE.size > 0, "HOST_EXCLUDE must not be emptied silently");
   for (const name of HOST_EXCLUDE) {
-    assert.match(name, /^ag-wb-/, `HOST_EXCLUDE entry "${name}" is outside the host-specific namespace`);
+    assert.match(name, /^wb-/, `HOST_EXCLUDE entry "${name}" is outside the host-specific namespace`);
     assert.ok(!LICENSE_EXCLUDE.has(name), `"${name}" must not sit in both exclusion sets`);
   }
 });
 
-test("pack assertion is prefix-based: any ag-wb-* tarball path fails, regular skills pass", () => {
+test("pack assertion is prefix-based: any wb-* tarball path fails, regular skills pass", () => {
   assert.ok(
-    PACK_FORBIDDEN_NOTICE_RE.test("npm notice 8.2kB skills/ag-wb-2d3d-mix-sketch/SKILL.md"),
-    "pack assertion must reject staged ag-wb-* content"
+    PACK_FORBIDDEN_NOTICE_RE.test("npm notice 8.2kB skills/wb-2d3d-mix-sketch/SKILL.md"),
+    "pack assertion must reject staged wb-* content"
   );
   assert.ok(
-    PACK_FORBIDDEN_NOTICE_RE.test("npm notice 0.4kB skills/ag-wb-newyorker-cartoon/references/x.png"),
-    "pack assertion must reject ag-wb-* by prefix, not by exact name"
+    PACK_FORBIDDEN_NOTICE_RE.test("npm notice 0.4kB skills/wb-newyorker-cartoon/references/x.png"),
+    "pack assertion must reject wb-* by prefix, not by exact name"
   );
   assert.ok(
     PACK_FORBIDDEN_NOTICE_RE.test("npm notice 0.5kB plugin.json"),
@@ -56,4 +58,64 @@ test("pack assertion is prefix-based: any ag-wb-* tarball path fails, regular sk
     !PACK_FORBIDDEN_NOTICE_RE.test("npm notice 3.1kB skills/answer-me-with-html/SKILL.md"),
     "pack assertion must not reject regular packaged skills"
   );
+});
+
+test("HOST_EXCLUDE (wb-*) skills pass frontmatter, LF, and relative reference integrity checks", async () => {
+  const linkRe = /\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+  const backtickRe = /`((?:scripts|assets|references|docs)\/[A-Za-z0-9][A-Za-z0-9._/-]*)`/g;
+
+  for (const dirName of HOST_EXCLUDE) {
+    const skillDir = join(repoSkillsDir, dirName);
+    const skillMdPath = join(skillDir, "SKILL.md");
+    assert.ok(existsSync(skillMdPath), `${dirName}: SKILL.md missing`);
+
+    const raw = await readFile(skillMdPath, "utf8");
+    assert.ok(!raw.includes("\r"), `${dirName}: SKILL.md must use LF line endings`);
+
+    const match = FRONTMATTER_RE.exec(raw);
+    assert.ok(match !== null, `${dirName}: missing YAML frontmatter`);
+    const meta = parseYaml(match[1]);
+    assert.equal(meta?.name, dirName, `${dirName}: frontmatter name must match directory name`);
+    assert.ok(typeof meta?.description === "string" && meta.description.trim().length > 0, `${dirName}: description required`);
+    assert.ok(typeof meta?.display_name === "string" && meta.display_name.trim().length > 0, `${dirName}: display_name required`);
+    assert.equal(meta?.["disable-model-invocation"], true, `${dirName}: host-specific skill must set disable-model-invocation: true`);
+
+    const body = raw.slice(match[0].length);
+    const refs = new Set();
+    for (const m of body.matchAll(linkRe)) refs.add(m[1]);
+    for (const m of body.matchAll(backtickRe)) refs.add(m[1]);
+    for (const ref of refs) {
+      if (/^(https?:|mailto:|data:|file:|#)/i.test(ref)) continue;
+      const clean = ref.split("#")[0].split("?")[0].replace(/^\.\//, "");
+      if (clean.length === 0) continue;
+      const target = resolve(skillDir, clean);
+      assert.ok(existsSync(target), `${dirName}: referenced file "${ref}" does not exist at ${target}`);
+    }
+  }
+});
+
+test(".your-skill-collection.json mirrors skills/ directories with zero drift and marks wb-* as local level 2", async () => {
+  const raw = await readFile(collectionPath, "utf8");
+  const collection = JSON.parse(raw);
+  const registered = [
+    ...Object.keys(collection.skills ?? {}),
+    ...Object.keys(collection.local ?? {})
+  ].sort();
+
+  const entries = await readdir(repoSkillsDir, { withFileTypes: true });
+  const repoDirs = entries
+    .filter((e) => e.isDirectory() && !e.name.startsWith("."))
+    .map((e) => e.name)
+    .sort();
+
+  assert.deepEqual(
+    registered,
+    repoDirs,
+    ".your-skill-collection.json (skills ∪ local) drifted from skills/ directories"
+  );
+
+  for (const name of HOST_EXCLUDE) {
+    assert.ok(Object.hasOwn(collection.local ?? {}, name), `${name} must be registered under .your-skill-collection.json local`);
+    assert.equal(collection.local[name]?.level, 2, `${name} must be level 2 (user-invoked) in .your-skill-collection.json`);
+  }
 });
