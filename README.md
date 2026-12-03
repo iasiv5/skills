@@ -107,7 +107,7 @@ cmd /c mklink /J "$HOME\.claude\skills" "$CLONE\skills"
 
 - `skills/<dir>/SKILL.md`：唯一 skill 源目录（YAML frontmatter 含 `name`、`description` 及可选 `whenToUse`、`disable-model-invocation`、`user-invocable`）。
 - `plugin.json`、`.claude-plugin/`、`.codex-plugin/`、`.agents/plugins/`、`.cursor-plugin/`：6 份多宿主插件/市场清单，版本号以 `dsh-plugin/package.json` 为唯一真源，由 `npm run build` 自动同步。
-- `dsh-plugin/`：DSH 专用 npm 发版壳（`@iasiv5/dsh-skills`）。
+- `dsh-plugin/`：DSH 专用 npm 发版壳（`@iasiv5/dsh-skills`），发版序列与门禁判据见 [`docs/releasing.md`](./docs/releasing.md)。
 - `Geek-skills-*`：目录名仅保留收藏来源标记，实际 skill 名称以 frontmatter `name` 为准（如 `keqian-method`）。
 - `docs/`：仓库自身设计文档（ADR、实施计划等），不属于 skill。
 - 许可归属见 [`dsh-plugin/NOTICE.md`](./dsh-plugin/NOTICE.md)；术语与设计决策见 [GLOSSARY.md](./GLOSSARY.md) 与 `docs/adr/`。

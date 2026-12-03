@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # release.sh — 发版关键链（管道吞码免疫版；retro R1）。
 # 用法: scripts/release.sh vX.Y.Z
-# 链条：版本三处一致性 → 干净树 → build+test → 远端快进预检 → push main → tag → push tag。
+# 链条：版本三处一致性 → 干净树 → build+test → version-gate（semver-by-manifest）→ 远端快进预检 → push main → tag → push tag。
 # 退出码即真相：任一步失败立即中止（失败路径上没有展示用管道）。
 set -euo pipefail
 
@@ -18,6 +18,13 @@ LOCK_VERSION=$(node -p "require('./package-lock.json').version")
 npm run build > /dev/null
 npm test > /dev/null
 echo "✓ build + gates + tests 全绿"
+
+# version-gate（semver-by-manifest）：added skill → minor / removed·renamed → major /
+# content-only → patch。与 CI release.yml step 9 同一判据，2026-12-03 下沉到本地链——
+# 版本段选错在 push 前拦下，而不是浪费 tag 号 + 一轮 CI（v1.3.12 实录）。
+# 注意：gate 内部 npm view 联网查上一版，调用前确保 npm_config_cache 可写。
+echo "✓ version-gate（semver-by-manifest）:"
+node scripts/version-gate.mjs "$TAG_NAME"
 
 git fetch origin main --quiet
 git merge-base --is-ancestor origin/main HEAD || {
