@@ -39,7 +39,9 @@
     "wechat-draft":              { "level": 2 },
     "npm-name-claim":            { "level": 1 },
     "eli5":                      { "level": 2 },
-    "x-article-archive":         { "level": 1 }
+    "x-article-archive":         { "level": 1 },
+    "x-content-retrieve":        { "level": 1 },
+    "x-video-download":          { "level": 1 }
   },
   "skip": [
     "Geek-skills-wechat-article-writer"
