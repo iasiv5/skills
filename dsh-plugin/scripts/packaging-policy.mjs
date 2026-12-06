@@ -15,12 +15,11 @@
 export const LICENSE_EXCLUDE = new Set(["remotion-best-practices"]);
 
 // Host-specific packaging exclusions (owner decision, 2026-11-30; narrowed to
-// WorkBuddy-only wb-* in ADR-0005, 2026-12-01): the five wb-* skills depend on
+// WorkBuddy-only wb-* in ADR-0005, 2026-12-01): the four wb-* skills depend on
 // WorkBuddy's built-in ImageGen tool. They stay in skills/ for WorkBuddy to
 // consume directly, but are NOT packaged into the DSH npm tarball.
 export const HOST_EXCLUDE = new Set([
   "wb-2d3d-mix-sketch",
-  "wb-data-story-xkcd",
   "wb-engineering-slides",
   "wb-graphic-recording",
   "wb-newyorker-cartoon",
