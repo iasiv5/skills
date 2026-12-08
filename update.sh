@@ -42,6 +42,16 @@ clone_url() {  # $1=base $2=repo(owner/name) $3=dest
     clone --depth=1 --quiet "$1/$2.git" "$3" 2>"$CLONE_ERR"
 }
 
+# 低速保护稀疏克隆：blob:none 过滤 + cone sparse-checkout，只为大仓库（如 xbtlin/ai-berkshire
+# ~245MB）按需取目录，避免整仓 checkout。$4 = 稀疏目录 JSON 数组。
+clone_url_sparse() { # $1=base $2=repo $3=dest $4=sparse_dirs_json
+  local dirs
+  dirs=$(python3 -c "import json,sys; print(' '.join(json.loads(sys.argv[1])))" "$4")
+  git -c http.lowSpeedLimit=1 -c http.lowSpeedTime=60 -c http.connectTimeout=60 \
+    clone --depth=1 --filter=blob:none --sparse --quiet "$1/$2.git" "$3" 2>"$CLONE_ERR" \
+    && git -C "$3" sparse-checkout set --cone $dirs 2>>"$CLONE_ERR"
+}
+
 # 判定上次 clone 失败是否属于网络层（连不上/卡住）→ 此类才值得切镜像；
 # 秒退类失败（仓库不存在等）镜像也救不了，不切。
 is_net_failure() {  # $1=本次耗时(s)
@@ -57,25 +67,36 @@ is_net_failure() {  # $1=本次耗时(s)
 #   2) 所有提示一律输出到 stderr，避免污染被捕获的 stdout（=仓库路径）。
 get_clone() {
   local repo="$1"
+  local sparse_json="${2:-[]}"
+  local clone_fn=clone_url
+  [[ "$sparse_json" != "[]" ]] && clone_fn=clone_url_sparse
   local dest="$TMP_BASE/${repo//\//__}"
-  [[ -d "$dest" ]] && { printf '%s' "$dest"; return 0; }
+  if [[ -d "$dest" ]]; then
+    # 同仓多条目复用缓存克隆；sparse 条目按需累积稀疏目录（cone 模式 add）
+    if [[ "$sparse_json" != "[]" ]]; then
+      local sparse_dirs
+      sparse_dirs=$(python3 -c "import json,sys; print(' '.join(json.loads(sys.argv[1])))" "$sparse_json")
+      git -C "$dest" sparse-checkout add $sparse_dirs >/dev/null 2>&1 || true
+    fi
+    printf '%s' "$dest"; return 0
+  fi
 
   # 本次运行已确认 github 不可达 → 直接走镜像
   if [[ -f "$TMP_BASE/.use_mirror" ]]; then
-    if clone_url "$MIRROR" "$repo" "$dest"; then printf '%s' "$dest"; return 0; fi
+    if $clone_fn "$MIRROR" "$repo" "$dest" "$sparse_json"; then printf '%s' "$dest"; return 0; fi
     rm -rf "$dest"; fail "镜像克隆失败: $repo"; return 1
   fi
 
   # 默认先试 github 主源
   local start=$SECONDS
-  if clone_url "$BASE" "$repo" "$dest"; then printf '%s' "$dest"; return 0; fi
+  if $clone_fn "$BASE" "$repo" "$dest" "$sparse_json"; then printf '%s' "$dest"; return 0; fi
   local dur=$((SECONDS - start)); rm -rf "$dest"
 
   # 网络层失败 → 切镜像；秒退失败 → 直接报错跳过
   if is_net_failure "$dur"; then
     printf '\033[33m    ⚠ github.com 无法触达（60s 内无数据），切换镜像源 %s\033[0m\n' "${MIRROR#https://}" >&2
     : > "$TMP_BASE/.use_mirror"   # 标记本次运行后续走镜像
-    if clone_url "$MIRROR" "$repo" "$dest"; then printf '%s' "$dest"; return 0; fi
+    if $clone_fn "$MIRROR" "$repo" "$dest" "$sparse_json"; then printf '%s' "$dest"; return 0; fi
     rm -rf "$dest"; fail "镜像克隆失败: $repo"; return 1
   fi
 
@@ -101,21 +122,21 @@ for name, cfg in data.get('skills', {}).items():
         continue
     if 'files' in cfg:
         import json as j
-        print(name + '\\t' + cfg['repo'] + '\\tfiles\\t' + j.dumps(cfg['files']))
+        print(name + '\\t' + cfg['repo'] + '\\tfiles\\t' + j.dumps(cfg['files']) + '\\t' + j.dumps(cfg.get('sparse', [])))
     else:
-        print(name + '\\t' + cfg['repo'] + '\\tsubdir\\t' + cfg.get('subdir', ''))
+        print(name + '\\t' + cfg['repo'] + '\\tsubdir\\t' + cfg.get('subdir', '') + '\\t[]')
 " "$FILTER" "$PYTHON_DIR"
 }
 
 [[ -n "$FILTER" ]] && log "更新 skills: $FILTER" || log "更新所有 skills"
 echo
 
-while IFS=$'\t' read -r name repo mode payload; do
+while IFS=$'\t' read -r name repo mode payload sparse_json; do
   printf '  %s\n' "$name"
   dest="$SKILLS_DIR/$name"
 
   printf '    克隆 https://github.com/%s ... ' "$repo"
-  repo_dir=$(get_clone "$repo") || continue
+  repo_dir=$(get_clone "$repo" "$sparse_json") || continue
 
   # 备份旧版本到仓根 .backup/<name>/（位于 skills/ 之外，绝不被任何宿主扫描）
   BACKUP_DIR="$REPO_ROOT/.backup"
@@ -133,6 +154,7 @@ while IFS=$'\t' read -r name repo mode payload; do
     while IFS=$'\t' read -r src_path dest_name; do
       full_src="$repo_dir/$src_path"
       full_dest="$dest/$dest_name"
+      mkdir -p "$(dirname "$full_dest")"
       if [[ -f "$full_src" ]]; then
         cp "$full_src" "$full_dest" || { err=1; break; }
       elif [[ -d "$full_src" ]]; then

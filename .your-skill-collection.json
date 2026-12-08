@@ -22,8 +22,7 @@
     "retro":                             { "level": 2, "repo": "mattpocock/skills", "subdir": "skills/engineering/retro" },
     "improve-codebase-architecture":     { "level": 2, "repo": "mattpocock/skills", "subdir": "skills/engineering/improve-codebase-architecture" },
     "darwin-skill":                      { "level": 1, "repo": "alchaincyf/darwin-skill" },
-    "Geek-skills-keqian-method":         { "level": 1, "repo": "staruhub/ClaudeSkills", "subdir": "skills/Geek-skills-keqian-method" },
-    "Geek-skills-xuefeng-method":        { "level": 1, "repo": "staruhub/ClaudeSkills", "subdir": "skills/Geek-skills-xuefeng-method" }
+    "investment-research":               { "level": 1, "repo": "xbtlin/ai-berkshire", "sparse": ["codex-skills/investment-research", "tools", "skills"], "files": [ { "src": "codex-skills/investment-research/SKILL.md", "dest": "SKILL.md" }, { "src": "tools/financial_rigor.py", "dest": "tools/financial_rigor.py" }, { "src": "tools/terminal_value.py", "dest": "tools/terminal_value.py" }, { "src": "tools/report_audit.py", "dest": "tools/report_audit.py" }, { "src": "skills/financial-data.md", "dest": "skills/financial-data.md" } ] }
   },
   "local": {
     "wb-2d3d-mix-sketch":        { "level": 2 },
@@ -37,10 +36,7 @@
     "code-review":               { "level": 1 },
     "wechat-draft":              { "level": 2 },
     "npm-name-claim":            { "level": 1 },
-    "eli5":                      { "level": 2 },
-    "x-article-archive":         { "level": 1 },
-    "x-content-retrieve":        { "level": 1 },
-    "x-video-download":          { "level": 1 }
+    "eli5":                      { "level": 2 }
   },
   "skip": [
     "Geek-skills-wechat-article-writer"

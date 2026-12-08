@@ -1,12 +1,12 @@
 # NOTICE — 第三方归属与许可汇总
 
-本包（`@iasiv5/dsh-skills`）收录 iasiv5/skills 仓库 `skills/` 中的全部 **36 个** agent skill（20 个上游第三方 + 16 个本地自研；22 个模型可自动触发 + 14 个仅斜杠调用）。收录遵循 as-is 原则（不裁剪上游文件）；**1 个 skill 因上游许可缺失而被排除在包外**（见下节）。各收录 skill 目录内的原许可文件原样保留；本文件汇总归属与许可状态。核查方法与逐 skill 台账见维护者审计档案（2026-11）。
+本包（`@iasiv5/dsh-skills`）自 **1.6.0** 起收录 **28** 个 agent skill（17 个上游第三方 + 11 个本地自研；19 个模型可自动触发 + 9 个仅斜杠调用）。收录遵循 as-is 原则（不裁剪上游文件）。范围说明：docx / xlsx 两个上游 skill 保留在仓、自 2026-12-08 起不进 DSH 包（ADR-0006，DSH 内置 office 系同域覆盖）；wb-\* 4 个 WorkBuddy 专用不进包（ADR-0005）；**1 个 skill 因上游许可缺失而被排除在收录之外**（见下节）。各收录 skill 目录内的原许可文件原样保留；本文件汇总归属与许可状态。核查方法与逐 skill 台账见维护者审计档案（2026-11）。
 
 ## Apache-2.0
 
-- **docx** — anthropics/skills（`skills/docx`）。上游于 2026-11 将原 Anthropic 专有 LICENSE.txt 换为 Apache License 2.0（版权归属行保留上游模板占位 `Copyright [yyyy] [name of copyright owner]`），再分发限制解除；2026-11-08 起收入本包。
+- **docx** — anthropics/skills（`skills/docx`）。上游于 2026-11 将原 Anthropic 专有 LICENSE.txt 换为 Apache License 2.0（版权归属行保留上游模板占位 `Copyright [yyyy] [name of copyright owner]`），再分发限制解除；2026-11-08 起收入本包。**2026-12-08 起不进 DSH 包**（ADR-0006：DSH 内置 office-docx 同域覆盖；skill 仍收录在仓，供无 office 内置的宿主使用）。
 - **pdf** — anthropics/skills（`skills/pdf`）。同上。
-- **xlsx** — anthropics/skills（`skills/xlsx`）。同上。
+- **xlsx** — anthropics/skills（`skills/xlsx`）。同上；**2026-12-08 起不进 DSH 包**（ADR-0006：DSH 内置 office-xlsx 同域覆盖；skill 仍收录在仓）。
 - **impeccable** — pbakaus/impeccable（`.dsh/skills/impeccable`，repo LICENSE，Apache-2.0，© Paul Bakaus）。收录上游为 DeepSeek Harness 编译的 `.dsh` 专用构建（SKILL.md 内嵌 DSH 工具名与 `/` 命令语法，子代理角色以 `reference/degraded/` 降级版随包）；2026-11-10 起收入本包。
 
 ## ⚠️ 未收录：上游未声明许可
@@ -18,10 +18,9 @@
 - **architecture-diagram** — Cocoon-AI/architecture-diagram-generator（repo LICENSE，MIT）
 - **answer-me-with-html** — QingYunA/answer-me-with-html（repo LICENSE，MIT）；内嵌 Bangers 字体受 SIL Open Font License 1.1 约束（`licenses/OFL-Bangers.txt`）
 - **darwin-skill** — alchaincyf/darwin-skill（目录内 `LICENSE`，MIT，© 2026 alchaincyf (花叔)）
+- **investment-research** — xbtlin/ai-berkshire（repo LICENSE，MIT，© 2026 xbtlin）。多源拼装收录（ADR-0006 时代 files 模式，update.sh sparse 克隆）：上游 `codex-skills/investment-research/SKILL.md` + 仓根 `tools/financial_rigor.py`、`tools/terminal_value.py`、`tools/report_audit.py`、`skills/financial-data.md` 拼为自包含目录；上游活跃迭代（2026-12 仍在提交），随 update.sh 增量更新；正文对上游仓内 `reports/` 的引用在上游仓内有效，孤立安装下为悬挂引用（carried as-is）。
 - **note-slides** — gainubi/note-slides（目录内 `LICENSE`，MIT，© 2026 podcast-notes-slides contributors）
 - **grilling / teach / writing-for-agents / grill-with-docs / domain-modeling / codebase-design / retro / improve-codebase-architecture** — mattpocock/skills（repo LICENSE，MIT；本地有适配改动，改动部分随本仓以同源许可精神分发）
-- **Geek-skills-keqian-method**（skill 名 `keqian-method`）— staruhub/ClaudeSkills（repo LICENSE，MIT，© 2025-2026 staruhub；上游冻结收录）
-- **Geek-skills-xuefeng-method**（skill 名 `xuefeng-method`）— 同上
 
 ## AGPL-3.0
 
