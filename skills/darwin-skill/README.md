@@ -34,6 +34,8 @@ npx skills add alchaincyf/darwin-skill
 
 </div>
 
+> 🌐 **官方图文指南 & 安装速查**：[中文指南 →](https://www.huasheng.ai/skills/darwin-skill/?utm_source=github&utm_medium=readme&utm_campaign=darwin-skill) ｜ [English Guide →](https://www.huasheng.ai/en/skills/darwin-skill/?utm_source=github&utm_medium=readme&utm_campaign=darwin-skill)
+
 ---
 
 > [!NOTE]
@@ -251,7 +253,7 @@ python3 scripts/darwin.py check ~/.claude/skills   # 换成你的 skills 目录
 
 | | |
 |:---|:---|
-| 🌐 官网 | [bookai.top](https://bookai.top) · [huasheng.ai](https://www.huasheng.ai) |
+| 🌐 官网 | [bookai.top](https://bookai.top) · [huasheng.ai](https://www.huasheng.ai) · [coderwithai.top](https://www.coderwithai.top/)（AI编程入门） |
 | 𝕏 Twitter | [@AlchainHust](https://x.com/AlchainHust) |
 | 📺 B站 | [花叔](https://space.bilibili.com/14097567) |
 | ▶️ YouTube | [@Alchain](https://www.youtube.com/@Alchain) |
@@ -290,3 +292,5 @@ MIT License © [花叔 Huashu](https://github.com/alchaincyf)
 [![FanBox · Coding Agent 的驾驶舱](https://raw.githubusercontent.com/alchaincyf/fanbox/master/assets/promo-banner.jpg)](https://github.com/alchaincyf/fanbox)
 
 </div>
+
+**花叔的其他作品**：[Bird Album 鸟类图鉴](https://birdalbum.com/zh/?utm_source=github&utm_medium=readme&utm_campaign=footer-darwin-skill)，世界上每一种鸟一张插画 · [Sea Album 海洋生物图鉴](https://seaalbum.com/zh/?utm_source=github&utm_medium=readme&utm_campaign=footer-darwin-skill)，按颜色和类别认海洋生物 · [全部作品](https://www.huasheng.ai/works/?utm_source=github&utm_medium=readme&utm_campaign=footer-darwin-skill)
