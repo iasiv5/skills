@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
 import {
   HOST_EXCLUDE,
+  HOST_EXCLUDE_NON_WB,
   LICENSE_EXCLUDE,
   PACK_FORBIDDEN_NOTICE_RE
 } from "../scripts/packaging-policy.mjs";
@@ -33,15 +34,21 @@ test("HOST_EXCLUDE mirrors every wb-* skill directory in the repo (both directio
   );
 });
 
-test("HOST_EXCLUDE entries are wb-prefixed and disjoint from LICENSE_EXCLUDE", () => {
+test("HOST_EXCLUDE entries stay in policy namespaces and are disjoint from LICENSE_EXCLUDE", () => {
   assert.ok(HOST_EXCLUDE.size > 0, "HOST_EXCLUDE must not be emptied silently");
   for (const name of HOST_EXCLUDE) {
-    assert.match(name, /^wb-/, `HOST_EXCLUDE entry "${name}" is outside the host-specific namespace`);
+    assert.ok(
+      /^wb-/.test(name) || HOST_EXCLUDE_NON_WB.has(name),
+      `HOST_EXCLUDE entry "${name}" is outside the host-specific namespace (wb-*) and the DSH-redundant allowlist (HOST_EXCLUDE_NON_WB)`
+    );
     assert.ok(!LICENSE_EXCLUDE.has(name), `"${name}" must not sit in both exclusion sets`);
+  }
+  for (const name of HOST_EXCLUDE_NON_WB) {
+    assert.ok(HOST_EXCLUDE.has(name), `HOST_EXCLUDE_NON_WB entry "${name}" must be folded into HOST_EXCLUDE`);
   }
 });
 
-test("pack assertion is prefix-based: any wb-* tarball path fails, regular skills pass", () => {
+test("pack assertion is prefix-based: any wb-* or skills-local tarball path fails, regular skills pass", () => {
   assert.ok(
     PACK_FORBIDDEN_NOTICE_RE.test("npm notice 8.2kB skills/wb-2d3d-mix-sketch/SKILL.md"),
     "pack assertion must reject staged wb-* content"
@@ -51,12 +58,20 @@ test("pack assertion is prefix-based: any wb-* tarball path fails, regular skill
     "pack assertion must reject wb-* by prefix, not by exact name"
   );
   assert.ok(
+    PACK_FORBIDDEN_NOTICE_RE.test("npm notice 2.0kB skills-local/x-article-archive/SKILL.md"),
+    "pack assertion must reject the raw skills-local source dir (only its staged copy under skills/ may ship)"
+  );
+  assert.ok(
     PACK_FORBIDDEN_NOTICE_RE.test("npm notice 0.5kB plugin.json"),
     "pack assertion must keep rejecting the root plugin.json"
   );
   assert.ok(
     !PACK_FORBIDDEN_NOTICE_RE.test("npm notice 3.1kB skills/answer-me-with-html/SKILL.md"),
     "pack assertion must not reject regular packaged skills"
+  );
+  assert.ok(
+    !PACK_FORBIDDEN_NOTICE_RE.test("npm notice 3.0kB skills/x-article-archive/SKILL.md"),
+    "pack assertion must not reject staged DSH-only skills (their staged path is skills/<name>)"
   );
 });
 
@@ -77,8 +92,12 @@ test("HOST_EXCLUDE (wb-*) skills pass frontmatter, LF, and relative reference in
     const meta = parseYaml(match[1]);
     assert.equal(meta?.name, dirName, `${dirName}: frontmatter name must match directory name`);
     assert.ok(typeof meta?.description === "string" && meta.description.trim().length > 0, `${dirName}: description required`);
-    assert.ok(typeof meta?.display_name === "string" && meta.display_name.trim().length > 0, `${dirName}: display_name required`);
-    assert.equal(meta?.["disable-model-invocation"], true, `${dirName}: host-specific skill must set disable-model-invocation: true`);
+    if (/^wb-/.test(dirName)) {
+      assert.ok(typeof meta?.display_name === "string" && meta.display_name.trim().length > 0, `${dirName}: display_name required`);
+      assert.equal(meta?.["disable-model-invocation"], true, `${dirName}: host-specific skill must set disable-model-invocation: true`);
+    }
+    // DSH-redundant upstream skills (HOST_EXCLUDE_NON_WB) keep their upstream
+    // frontmatter as-is — no wb-* conventions are imposed on them.
 
     const body = raw.slice(match[0].length);
     const refs = new Set();
@@ -115,7 +134,14 @@ test(".your-skill-collection.json mirrors skills/ directories with zero drift an
   );
 
   for (const name of HOST_EXCLUDE) {
-    assert.ok(Object.hasOwn(collection.local ?? {}, name), `${name} must be registered under .your-skill-collection.json local`);
-    assert.equal(collection.local[name]?.level, 2, `${name} must be level 2 (user-invoked) in .your-skill-collection.json`);
+    if (/^wb-/.test(name)) {
+      assert.ok(Object.hasOwn(collection.local ?? {}, name), `${name} must be registered under .your-skill-collection.json local`);
+      assert.equal(collection.local[name]?.level, 2, `${name} must be level 2 (user-invoked) in .your-skill-collection.json`);
+    } else {
+      // DSH-redundant upstream skills stay registered under the upstream
+      // skills section at level 1 (other hosts still consume them).
+      assert.ok(Object.hasOwn(collection.skills ?? {}, name), `${name} must stay registered under .your-skill-collection.json skills`);
+      assert.equal(collection.skills[name]?.level, 1, `${name} must stay level 1 (model-invocable) in .your-skill-collection.json`);
+    }
   }
 });

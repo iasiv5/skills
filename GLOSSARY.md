@@ -33,7 +33,11 @@ salvage 一条 skill 规则时的判据：按"中模型在情境里能否检索�
 
 ## 源目录与打包副本 (skills/ vs staged dsh-plugin/skills/)
 
-仓库根下的 `skills/` 子目录是 skill 内容的**唯一编辑源**（被 Antigravity、Claude Code、Codex、Cursor、`npx skills` 直接消费）；`dsh-plugin/skills/` 只是 DSH 发版构建时从 `../skills/` 临时同步出的副本（gitignore，不入库）。_Avoid_：根 `skills/`（指仓库本身）、在 `dsh-plugin/skills/` 里直接改内容、手工维护第二份 skill 集合。
+仓库根下的 `skills/` 子目录是跨宿主 skill 内容的**唯一编辑源**（被 Antigravity、Claude Code、Codex、Cursor、`npx skills` 直接消费）；`dsh-plugin/skills/` 只是 DSH 发版构建时从源目录临时同步出的副本（gitignore，不入库）。_Avoid_：根 `skills/`（指仓库本身）、在 `dsh-plugin/skills/` 里直接改内容、手工维护第二份 skill 集合。
+
+## DSH 独占源目录 (skills-local/)
+
+`dsh-plugin/skills-local/` 存放**仅 DSH 需要**的自研 skill 源目录（ADR-0006，2026-12-08）：与 `skills/` 一起被 build 双源发现、staged 进 npm 包，但对物理扫描 `skills/` 的其他宿主（AG / Claude Code / Codex / Cursor / WorkBuddy）不可见；原始目录被 `PACK_FORBIDDEN_NOTICE_RE` 禁止进 tarball（只有 staged 副本可发）。归属判定两个问题：有没有上游（有 → `skills/`）、要不要跨宿主（要 → `skills/`）。_Avoid_：把上游同步的 skill 放进来（会被 update.sh 覆盖逻辑遗漏）、在 skills-local 里放其他宿主也需要的 skill。
 
 ## 多宿主插件清单 (multi-harness plugin manifests)
 

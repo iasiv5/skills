@@ -21,6 +21,10 @@ const scriptDir = dirname(fileURLToPath(import.meta.url));
 const pluginRoot = resolve(scriptDir, "..");
 const repoRoot = resolve(pluginRoot, "..");
 const sourceSkillsDir = join(repoRoot, "skills");
+// DSH-only self-developed skills (ADR-0006, 2026-12-08): staged into the npm
+// tarball like skills/ entries, but invisible to hosts that scan the repo's
+// skills/ directory directly (AG / Claude Code / Codex / Cursor / WorkBuddy).
+const localSkillsDir = join(pluginRoot, "skills-local");
 const stagedSkillsDir = join(pluginRoot, "skills");
 const manifestPath = join(pluginRoot, "skills-manifest.json");
 const packageJsonPath = join(pluginRoot, "package.json");
@@ -42,25 +46,48 @@ function fail(message) {
 
 // --- discovery ---------------------------------------------------------------
 
+// dir name -> source root that contributed it (skills/ or skills-local/).
+// Populated by discoverSkillDirs(); read everywhere via sourceDirOf/sourceRootOf.
+const sourceByDir = new Map();
+
+function sourceDirOf(dirName) {
+  return join(sourceRootOf(dirName), dirName);
+}
+
+function sourceRootOf(dirName) {
+  return sourceByDir.get(dirName) ?? sourceSkillsDir;
+}
+
 async function discoverSkillDirs() {
-  if (!existsSync(sourceSkillsDir)) return [];
-  const entries = await readdir(sourceSkillsDir, { withFileTypes: true });
+  const roots = [
+    [sourceSkillsDir, "repo"],
+    [localSkillsDir, "dsh-local"],
+  ];
   const dirs = [];
   const excludedLicense = [];
   const excludedHost = [];
-  for (const entry of entries) {
-    if (entry.name.startsWith(".")) continue;
-    if (!entry.isDirectory()) continue;
-    if (!existsSync(join(sourceSkillsDir, entry.name, "SKILL.md"))) continue;
-    if (LICENSE_EXCLUDE.has(entry.name)) {
-      excludedLicense.push(entry.name);
-      continue;
+  for (const [root] of roots) {
+    if (!existsSync(root)) continue;
+    const entries = await readdir(root, { withFileTypes: true });
+    for (const entry of entries) {
+      if (entry.name.startsWith(".")) continue;
+      if (!entry.isDirectory()) continue;
+      if (!existsSync(join(root, entry.name, "SKILL.md"))) continue;
+      if (sourceByDir.has(entry.name)) {
+        fail(`duplicate skill directory "${entry.name}" exists in both skills/ and skills-local/`);
+        continue;
+      }
+      if (LICENSE_EXCLUDE.has(entry.name)) {
+        excludedLicense.push(entry.name);
+        continue;
+      }
+      if (HOST_EXCLUDE.has(entry.name)) {
+        excludedHost.push(entry.name);
+        continue;
+      }
+      dirs.push(entry.name);
+      sourceByDir.set(entry.name, root);
     }
-    if (HOST_EXCLUDE.has(entry.name)) {
-      excludedHost.push(entry.name);
-      continue;
-    }
-    dirs.push(entry.name);
   }
   if (excludedLicense.length > 0) console.log(`excluded from package (license policy): ${excludedLicense.sort().join(", ")}`);
   if (excludedHost.length > 0) console.log(`excluded from package (host-specific policy): ${excludedHost.sort().join(", ")}`);
@@ -149,7 +176,7 @@ function collectReferences(dirName, body) {
   });
 }
 
-function checkReferences(dirName, dirPath, body, stagedDirs) {
+function checkReferences(dirName, dirPath, sourceRoot, body, stagedDirs) {
   let warnings = 0;
   for (const ref of collectReferences(dirName, body)) {
     let clean = ref.split("#")[0].split("?")[0];
@@ -157,14 +184,17 @@ function checkReferences(dirName, dirPath, body, stagedDirs) {
     clean = clean.replace(/^\.\//, "").replace(/[,.;:]+$/, "");
     if (clean.length === 0) continue;
     const target = resolve(dirPath, clean);
-    const rel = relative(sourceSkillsDir, target).replaceAll("\\", "/");
+    // Paths are compared against the skill's own source root (skills/ or
+    // skills-local/), mirroring the staged layout: a relative ref must land
+    // inside its staged skill dir or a sibling staged skill dir.
+    const rel = relative(sourceRoot, target).replaceAll("\\", "/");
     const escapesRepo = rel.startsWith("..");
     if (escapesRepo) {
       if (existsSync(target)) {
-        fail(`${dirName}: reference "${ref}" escapes the repository but its target exists at ${rel} — packaging would break it`);
+        fail(`${dirName}: reference "${ref}" escapes its source skills root but its target exists at ${rel} — packaging would break it`);
       } else {
         warnings += 1;
-        console.warn(`warn: ${dirName}: reference "${ref}" unresolvable (escapes repo; carried as-is)`);
+        console.warn(`warn: ${dirName}: reference "${ref}" unresolvable (escapes source root; carried as-is)`);
       }
       continue;
     }
@@ -189,7 +219,7 @@ function checkReferences(dirName, dirPath, body, stagedDirs) {
 // --- staging + manifest ------------------------------------------------------
 
 async function stageSkillDir(dirName) {
-  const source = join(sourceSkillsDir, dirName);
+  const source = sourceDirOf(dirName);
   const target = join(stagedSkillsDir, dirName);
   await rm(target, { recursive: true, force: true });
   await cp(source, target, { recursive: true });
@@ -229,7 +259,7 @@ async function verifyStagedSync(records) {
     return;
   }
   const sourceMaps = new Map();
-  for (const record of records) sourceMaps.set(record.dir, await hashTree(join(sourceSkillsDir, record.dir)));
+  for (const record of records) sourceMaps.set(record.dir, await hashTree(sourceDirOf(record.dir)));
   const stagedDirs = (await readdir(stagedSkillsDir)).sort();
   const expectedDirs = records.map((r) => r.dir).sort();
   if (stagedDirs.join(",") !== expectedDirs.join(",")) {
@@ -340,19 +370,19 @@ function packReport() {
 
 const dirs = await discoverSkillDirs();
 if (dirs.length === 0) {
-  console.error(`build: 0 skill directories discovered under ${sourceSkillsDir} — nothing to do`);
+  console.error(`build: 0 skill directories discovered under ${sourceSkillsDir} or ${localSkillsDir} — nothing to do`);
   process.exit(1);
 }
 
 const records = [];
 for (const dir of dirs) {
-  const parsed = await parseFrontmatter(dir, join(sourceSkillsDir, dir));
+  const parsed = await parseFrontmatter(dir, sourceDirOf(dir));
   records.push({ dir, ...parsed });
 }
 
 checkUniqueNames(records);
 let warningCount = 0;
-for (const record of records) warningCount += checkReferences(record.dir, join(sourceSkillsDir, record.dir), record.body, dirs);
+for (const record of records) warningCount += checkReferences(record.dir, sourceDirOf(record.dir), sourceRootOf(record.dir), record.body, dirs);
 await syncAndValidateMultiHarnessManifests();
 
 if (checkMode) {

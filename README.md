@@ -106,6 +106,7 @@ cmd /c mklink /J "$HOME\.claude\skills" "$CLONE\skills"
 ## 目录约定
 
 - `skills/<dir>/SKILL.md`：唯一 skill 源目录（YAML frontmatter 含 `name`、`description` 及可选 `whenToUse`、`disable-model-invocation`、`user-invocable`）。
+- `dsh-plugin/skills-local/`：**DSH 独占**自研 skill 的第二源目录（ADR-0006）——与 `skills/` 一同 staged 进 npm 包，但对物理扫描 `skills/` 的其他宿主不可见；原始目录不进 tarball，只有 staged 副本可发。
 - `plugin.json`、`.claude-plugin/`、`.codex-plugin/`、`.agents/plugins/`、`.cursor-plugin/`：6 份多宿主插件/市场清单，版本号以 `dsh-plugin/package.json` 为唯一真源，由 `npm run build` 自动同步。
 - `dsh-plugin/`：DSH 专用 npm 发版壳（`@iasiv5/dsh-skills`），发版序列与门禁判据见 [`docs/releasing.md`](./docs/releasing.md)。
 - `Geek-skills-*`：目录名仅保留收藏来源标记，实际 skill 名称以 frontmatter `name` 为准（如 `keqian-method`）。
