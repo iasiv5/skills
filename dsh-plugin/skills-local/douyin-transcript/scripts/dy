@@ -1,0 +1,253 @@
+#!/usr/bin/env bash
+# dy — 抖音链接 / 本地音视频 → 逐字稿 Markdown
+#
+# 用法：
+#   dy doctor                      环境自检（秒级）；加 --smoke 追加一次真实识别
+#   dy setup                       建 venv、装依赖、预下载模型、跑冒烟
+#   dy grab <链接|作品ID> [--work 目录] [--media 文件]
+#                                  取作品数据并下载音频流；给 --media 则跳过抓取，直接用本地文件
+#   dy asr   [--work 目录]         语音识别（whisper small）
+#   dy xcheck [--work 目录]        SenseVoice 分段交叉核对，列出需人工裁决的片段
+#   dy build [--work 目录]         组装 article.md（读 corrections / uncertain / overrides.json）
+#   dy all <链接>                  grab → asr → xcheck → build（产出草稿）
+#   dy archive [--work 目录] [--force]
+#                                  归档到 x-archive/<工作目录名>/
+#
+# 目录（均可用环境变量覆盖）：
+#   DY_TOOLS       运行时根目录，默认 ~/workspace/.tools；其下放 asr-venv、asr-models、douyin-transcript/chrome-profile
+#   DY_WORK_ROOT   工作目录根，默认 ~/tmp（不可写时 ~/workspace/.dsh-research/tmp）；每个视频一个 douyin-<作品ID>/
+#   DY_ARCHIVE     归档根目录，默认 ~/workspace/x-archive
+#   DY_TERMS       逗号分隔的领域词，写进识别提示，提高专有名词命中率
+# 进程收尾：dy_grab.mjs 按 PID 回收它自己起的 Chrome；本脚本不使用 pkill。
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+TOOLS="${DY_TOOLS:-$HOME/workspace/.tools}"
+VENV="${DY_VENV:-$TOOLS/asr-venv}"
+PY="$VENV/bin/python"
+export DY_MODELS="${DY_MODELS:-$TOOLS/asr-models}"
+export DY_PROFILE="${DY_PROFILE:-$TOOLS/douyin-transcript/chrome-profile}"
+export DY_CHROME="${DY_CHROME:-$TOOLS/chrome-cft/chrome-linux64/chrome}"
+export PIP_CACHE_DIR="${PIP_CACHE_DIR:-$TOOLS/pip-cache}"
+export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-1}"  # 模型已缓存，默认离线加载；dy setup 下载时才联网
+if [ -z "${DY_WORK_ROOT:-}" ]; then
+  if [ -d "$HOME/tmp" ] && [ -w "$HOME/tmp" ]; then DY_WORK_ROOT="$HOME/tmp"; else DY_WORK_ROOT="$HOME/workspace/.dsh-research/tmp"; fi
+fi
+export DY_WORK_ROOT
+ARCHIVE="${DY_ARCHIVE:-$HOME/workspace/x-archive}"
+UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36'
+MUA='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+
+die() { printf '✗ %s\n' "$*" >&2; exit 1; }
+need_py() { [ -x "$PY" ] || die "缺虚拟环境 $VENV：先跑 dy setup"; }
+
+resolve_id() {  # $1 = 链接或纯数字作品ID → stdout 输出作品ID
+  case "$1" in
+    *[!0-9]*) ;;
+    *) printf '%s' "$1"; return 0 ;;
+  esac
+  local loc id
+  loc=$(curl -sIL -A "$MUA" --max-time 20 "$1" | grep -i '^location:' | tail -1 | tr -d '\r') || true
+  id=$(printf '%s' "$loc" | grep -o -E '/(video|note)/[0-9]{15,25}' | head -1 | grep -o -E '[0-9]+') || true
+  [ -n "$id" ] || die "短链解析失败：$1"
+  printf '%s' "$id"
+}
+
+to_wav() {  # $1 输入音视频 → $2/audio16k.wav
+  ffmpeg -v error -y -i "$1" -vn -ac 1 -ar 16000 -c:a pcm_s16le "$2/audio16k.wav"
+}
+
+wav_seconds() { ffprobe -v error -show_entries format=duration -of csv=p=0 "$1"; }
+
+probe_ok() { ffprobe -v error -show_entries format=duration -of csv=p=0 "$1" 2>/dev/null | awk '{ exit !($1 > 1) }'; }
+
+resource_gate() {  # 重进程前的资源门禁（宿主有这个脚本才检查）
+  local gate="$HOME/workspace/01_docs/agent-ops/tools/resource-gate.sh"
+  if [ -x "$gate" ]; then bash "$gate" >/dev/null || die "资源门禁未过：等内存或负载降下来再跑"; fi
+}
+
+work_arg() {  # 解析 --work；没有则用 DY_WORK；再没有就报错
+  local w="${DY_WORK:-}"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --work) w="$2"; shift 2 ;;
+      *) shift ;;
+    esac
+  done
+  [ -n "$w" ] || die "缺工作目录：加 --work <目录>，或设 DY_WORK（dy all / dy grab 结束时会打印 work=…）"
+  printf '%s' "$w"
+}
+
+cmd_doctor() { need_py; "$PY" "$HERE/dy_doctor.py" "$@"; }
+
+cmd_setup() {
+  [ -x "$PY" ] || python3 -m venv "$VENV"
+  "$PY" -m pip install -q --upgrade pip
+  "$PY" -m pip install -q -r "$HERE/requirements.txt"
+  HF_HUB_OFFLINE=0 "$PY" "$HERE/dy_doctor.py" --download-models --smoke
+}
+
+cmd_grab() {
+  local target="" work="" media=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --work) work="$2"; shift 2 ;;
+      --media) media="$2"; shift 2 ;;
+      *) target="$1"; shift ;;
+    esac
+  done
+  [ -n "$target" ] || die "用法：dy grab <链接|作品ID> [--work 目录] [--media 文件]"
+  local id; id=$(resolve_id "$target")
+  [ -n "$work" ] || work="$DY_WORK_ROOT/douyin-$id"
+  mkdir -p "$work"
+  if [ -n "$media" ]; then
+    to_wav "$media" "$work"
+    printf 'media=%s\n' "$media" > "$work/source.txt"
+    echo "work=$work（本地媒体，无作品元数据；时长 $(wav_seconds "$work/audio16k.wav") 秒）"
+    return 0
+  fi
+  resource_gate
+  printf '%s\n' "https://www.douyin.com/video/$id" > "$work/source.txt"
+  local line attempt ok=0
+  for attempt in 1 2 3; do  # 首访常被风控：第二次起带着回访 cookie 才出数据
+    line=$(STEALTH=1 MOBILE=0 SETTLE_MS=15000 timeout -k 5 80s node "$HERE/dy_grab.mjs" "https://www.douyin.com/jingxuan?modal_id=$id" "$work/grab.json" 2>"$work/grab.err" | tail -1) || true
+    case "$line" in *'"ok":true'*) ok=1; break ;; esac
+    echo "grab 第 $attempt 次没拿到作品数据：${line:-无输出}（详见 $work/grab.err）" >&2
+    sleep 2
+  done
+  [ "$ok" = 1 ] || die "作品数据抓取失败，多半是机房 IP 被风控：稍后重试，或用 --media 本地文件。日志：$work/grab.err"
+  local media_info audio_url video_url src=""
+  media_info=$("$PY" - "$work" "$id" <<'PY'
+import json, os, sys
+work, want = sys.argv[1], sys.argv[2]
+r = json.load(open(os.path.join(work, "grab.json"), encoding="utf-8"))
+a = json.loads(r["renderData"])["app"]["videoDetail"]
+assert str(a.get("awemeId")) == want, ("awemeId 不符", a.get("awemeId"))
+json.dump(a, open(os.path.join(work, "aweme_detail.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
+def urls(x):
+    out = []
+    if isinstance(x, dict):
+        if isinstance(x.get("urlList"), list):
+            for u in x["urlList"]:
+                out += [u] if isinstance(u, str) else urls(u)
+        for k in ("src", "url", "playUrl"):
+            if isinstance(x.get(k), str):
+                out.append(x[k])
+    elif isinstance(x, list):
+        for u in x:
+            out += [u] if isinstance(u, str) else urls(u)
+    return out
+
+
+v = a.get("video") or {}
+audio = [u for b in (v.get("bitRateAudioList") or []) for u in urls(b)]
+video = sorted(
+    (b.get("realBitrate") or b.get("bitRate") or 10 ** 12, u)
+    for b in (v.get("bitRateList") or [])
+    if b.get("format") == "mp4" and not b.get("isH265")
+    for u in urls(b)
+)
+for u in audio[:1]:
+    print("audio=" + u)
+for _, u in video[:1]:
+    print("video=" + u)
+print("meta=%s｜作者 %s｜%s 秒" % (a.get("itemTitle"), (a.get("authorInfo") or {}).get("nickname"), round((v.get("duration") or 0) / 1000, 1)))
+PY
+  ) || die "解析作品数据失败"
+  audio_url=$(printf '%s\n' "$media_info" | grep -m1 '^audio=' | cut -d= -f2- || true)
+  video_url=$(printf '%s\n' "$media_info" | grep -m1 '^video=' | cut -d= -f2- || true)
+  printf '%s\n' "$media_info" | grep '^meta=' || true
+  if [ -n "$audio_url" ]; then
+    curl -sL --max-time 180 -A "$UA" -e 'https://www.douyin.com/' "$audio_url" -o "$work/audio.m4a" || true
+  fi
+  if [ -n "$audio_url" ] && [ -s "$work/audio.m4a" ] && probe_ok "$work/audio.m4a"; then
+    to_wav "$work/audio.m4a" "$work"; src="音频流 audio.m4a"
+  elif [ -n "$video_url" ]; then
+    curl -sL --max-time 600 -A "$UA" -e 'https://www.douyin.com/' "$video_url" -o "$work/video.mp4"
+    to_wav "$work/video.mp4" "$work"; src="视频流 video.mp4"
+  else
+    die "没拿到可用的媒体地址"
+  fi
+  echo "work=$work（已下载 $src；时长 $(wav_seconds "$work/audio16k.wav") 秒）"
+}
+
+cmd_asr() {
+  need_py
+  local w; w=$(work_arg "$@")
+  resource_gate
+  nice -n 10 "$PY" "$HERE/dy_asr.py" small "$w/audio16k.wav" "$w/asr.json" "${DY_THREADS:-2}"
+  echo "asr → $w/asr.json"
+}
+
+cmd_xcheck() {
+  need_py
+  local w; w=$(work_arg "$@")
+  "$PY" "$HERE/dy_xcheck.py" "$w"
+  echo "xcheck → $w/xcheck.json"
+}
+
+cmd_build() {
+  need_py
+  local w; w=$(work_arg "$@")
+  "$PY" "$HERE/dy_build.py" "$w" || die "有校正没命中：按上面的 MISS 改 corrections.json 里的原文，再跑 dy build"
+  echo "build → $w/article.md"
+}
+
+cmd_all() {
+  [ $# -gt 0 ] || die "用法：dy all <链接|作品ID>"
+  local id w
+  id=$(resolve_id "$1")
+  w="$DY_WORK_ROOT/douyin-$id"
+  cmd_grab "$1" --work "$w"
+  DY_WORK="$w" cmd_asr
+  DY_WORK="$w" cmd_xcheck
+  DY_WORK="$w" cmd_build
+  cat <<EOF
+下一步——按上面 xcheck 报告逐段裁决：
+  · 能确证的术语      写进 $w/corrections.json   [["原文片段", "校正为"], ...]
+  · 两模型各执一词的  写进 $w/uncertain.json     [{"time": 秒, "text": "采用", "alt": "另一读法", "note": "说明"}, ...]
+  · 整段略去/强制拼接 写进 $w/overrides.json    {"drop": [...], "nosep": [...]}
+然后 dy build --work $w；核对无误后 dy archive --work $w
+EOF
+}
+
+cmd_archive() {
+  local w="" force=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --force) force=1; shift ;;
+      *) w=$(work_arg "$@"); break ;;
+    esac
+  done
+  [ -n "$w" ] || w=$(work_arg)
+  [ -f "$w/article.md" ] || die "缺 $w/article.md：先跑 dy build"
+  local dst="$ARCHIVE/$(basename "$w")"
+  if [ -e "$dst/article.md" ] && [ -z "$force" ]; then die "已存在 $dst/article.md：确认覆盖请加 --force"; fi
+  mkdir -p "$dst"
+  cp "$w/article.md" "$dst/article.md"
+  local pair
+  for pair in "aweme_detail.json:raw-aweme-detail.json" "asr.json:raw-asr-whisper-small.json"; do
+    if [ -f "$w/${pair%%:*}" ]; then cp "$w/${pair%%:*}" "$dst/${pair##*:}"; fi
+  done
+  echo "archive → $dst"
+}
+
+cmd="${1:-}"
+if [ -z "$cmd" ]; then
+  sed -n '2,/^set -euo pipefail/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'
+  exit 2
+fi
+shift
+case "$cmd" in
+  doctor) cmd_doctor "$@" ;;
+  setup) cmd_setup "$@" ;;
+  grab) cmd_grab "$@" ;;
+  asr) cmd_asr "$@" ;;
+  xcheck) cmd_xcheck "$@" ;;
+  build) cmd_build "$@" ;;
+  all) cmd_all "$@" ;;
+  archive) cmd_archive "$@" ;;
+  *) die "未知子命令：$cmd（无参数运行 dy 看用法）" ;;
+esac

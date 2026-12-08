@@ -1,0 +1,31 @@
+# dy（douyin-transcript 技能）依赖——钉在本机验证通过的版本（2026-12-09，Python 3.12 / Linux x86_64）。
+# 已知的上游漂移（dy_doctor.py 开跑前会检查 API 形状）：
+#   - av 19 移除了 open(metadata_errors=…)，faster-whisper 1.2.1 的 decode_audio 会报 TypeError；
+#     av<15 在 Python 3.12 上没有预编译 wheel。dy 不走 PyAV：dy_asr.py 用 wave + numpy 直读 WAV。
+#   - huggingface_hub 2.x 移除了 download_root，改用 cache_dir。
+anyio==4.16.0
+av==19.0.2
+click==8.5.1
+ctranslate2==4.9.2
+faster-whisper==1.2.1
+filelock==4.3.3
+flatbuffers==25.12.19
+fsspec==2026.9.0
+h11==0.16.0
+hf-xet==1.8.2
+httpcore2==2.18.1
+httpx2==2.18.1
+huggingface_hub==2.6.0
+idna==3.21
+numpy==2.5.5
+onnxruntime==1.32.0
+opencc-python-reimplemented==0.1.7
+packaging==26.4
+protobuf==7.36.2
+PyYAML==6.0.4
+sherpa-onnx-core==2.0.3
+sherpa_onnx==2.0.3
+tokenizers==0.23.3
+tqdm==4.70.1
+truststore==0.10.5
+typing_extensions==4.16.0
