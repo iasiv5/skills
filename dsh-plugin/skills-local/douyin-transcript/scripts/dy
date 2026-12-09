@@ -13,28 +13,31 @@
 #   dy archive [--work 目录] [--force]
 #                                  归档到 x-archive/<工作目录名>/
 #
-# 目录（均可用环境变量覆盖）：
-#   DY_TOOLS       运行时根目录，默认 ~/workspace/.tools；其下放 asr-venv、asr-models、douyin-transcript/chrome-profile
-#   DY_WORK_ROOT   工作目录根，默认 ~/tmp（不可写时 ~/workspace/.dsh-research/tmp）；每个视频一个 douyin-<作品ID>/
-#   DY_ARCHIVE     归档根目录，默认 ~/workspace/x-archive
-#   DY_TERMS       逗号分隔的领域词，写进识别提示，提高专有名词命中率
+# 目录（优先级：环境变量 > ~/.config/dy/rc 里的赋值 > 通用默认；一台机器的布局写进 rc 文件即可）：
+#   DY_TOOLS          运行时根目录，默认 ${XDG_DATA_HOME:-~/.local/share}/dy；其下放 asr-venv、models、chrome-profile、chrome
+#   DY_WORK_ROOT      工作目录根，默认 ~/tmp（不可写时 $TMPDIR）；每个视频一个 douyin-<作品ID>/
+#   DY_ARCHIVE        归档根目录，默认 ~/x-archive
+#   DY_TERMS          逗号分隔的领域词，写进识别提示，提高专有名词命中率
+#   DY_RESOURCE_GATE  重进程前要跑的资源门禁脚本；宿主有就指定，留空则跳过
 # 进程收尾：dy_grab.mjs 按 PID 回收它自己起的 Chrome；本脚本不使用 pkill。
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-TOOLS="${DY_TOOLS:-$HOME/workspace/.tools}"
+DYRC="${DYRC:-$HOME/.config/dy/rc}"
+if [ -r "$DYRC" ]; then . "$DYRC"; fi  # 本机布局文件，路径由用户决定
+TOOLS="${DY_TOOLS:-${XDG_DATA_HOME:-$HOME/.local/share}/dy}"
 VENV="${DY_VENV:-$TOOLS/asr-venv}"
 PY="$VENV/bin/python"
-export DY_MODELS="${DY_MODELS:-$TOOLS/asr-models}"
-export DY_PROFILE="${DY_PROFILE:-$TOOLS/douyin-transcript/chrome-profile}"
-export DY_CHROME="${DY_CHROME:-$TOOLS/chrome-cft/chrome-linux64/chrome}"
+export DY_MODELS="${DY_MODELS:-$TOOLS/models}"
+export DY_PROFILE="${DY_PROFILE:-$TOOLS/chrome-profile}"
+export DY_CHROME="${DY_CHROME:-$TOOLS/chrome/chrome}"
 export PIP_CACHE_DIR="${PIP_CACHE_DIR:-$TOOLS/pip-cache}"
 export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-1}"  # 模型已缓存，默认离线加载；dy setup 下载时才联网
 if [ -z "${DY_WORK_ROOT:-}" ]; then
-  if [ -d "$HOME/tmp" ] && [ -w "$HOME/tmp" ]; then DY_WORK_ROOT="$HOME/tmp"; else DY_WORK_ROOT="$HOME/workspace/.dsh-research/tmp"; fi
+  if [ -d "$HOME/tmp" ] && [ -w "$HOME/tmp" ]; then DY_WORK_ROOT="$HOME/tmp"; else DY_WORK_ROOT="${TMPDIR:-/tmp}"; fi
 fi
 export DY_WORK_ROOT
-ARCHIVE="${DY_ARCHIVE:-$HOME/workspace/x-archive}"
+ARCHIVE="${DY_ARCHIVE:-$HOME/x-archive}"
 UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36'
 MUA='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
 
@@ -61,9 +64,11 @@ wav_seconds() { ffprobe -v error -show_entries format=duration -of csv=p=0 "$1";
 
 probe_ok() { ffprobe -v error -show_entries format=duration -of csv=p=0 "$1" 2>/dev/null | awk '{ exit !($1 > 1) }'; }
 
-resource_gate() {  # 重进程前的资源门禁（宿主有这个脚本才检查）
-  local gate="$HOME/workspace/01_docs/agent-ops/tools/resource-gate.sh"
-  if [ -x "$gate" ]; then bash "$gate" >/dev/null || die "资源门禁未过：等内存或负载降下来再跑"; fi
+resource_gate() {  # 重进程前的资源门禁：宿主用 DY_RESOURCE_GATE 指定了脚本才检查
+  if [ -n "${DY_RESOURCE_GATE:-}" ] && [ -x "$DY_RESOURCE_GATE" ]; then
+    local verdict
+    verdict=$(bash "$DY_RESOURCE_GATE" 2>&1) || die "资源门禁未过：$verdict"
+  fi
 }
 
 work_arg() {  # 解析 --work；没有则用 DY_WORK；再没有就报错

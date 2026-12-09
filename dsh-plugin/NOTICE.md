@@ -1,6 +1,6 @@
 # NOTICE — 第三方归属与许可汇总
 
-本包（`@iasiv5/dsh-skills`）自 **2.0.0** 起收录 **28** 个 agent skill（17 个上游第三方 + 11 个本地自研；19 个模型可自动触发 + 9 个仅斜杠调用）。收录遵循 as-is 原则（不裁剪上游文件）。范围说明：docx / xlsx 两个上游 skill 保留在仓、自 2026-12-08 起不进 DSH 包（ADR-0006，DSH 内置 office 系同域覆盖）；wb-\* 4 个 WorkBuddy 专用不进包（ADR-0005）；**1 个 skill 因上游许可缺失而被排除在收录之外**（见下节）。各收录 skill 目录内的原许可文件原样保留；本文件汇总归属与许可状态。核查方法与逐 skill 台账见维护者审计档案（2026-11）。
+本包（`@iasiv5/dsh-skills`）自 **2.1.0** 起收录 **29** 个 agent skill（17 个上游第三方 + 12 个本地自研；20 个模型可自动触发 + 9 个仅斜杠调用）。收录遵循 as-is 原则（不裁剪上游文件）。范围说明：docx / xlsx 两个上游 skill 保留在仓、自 2026-12-08 起不进 DSH 包（ADR-0006，DSH 内置 office 系同域覆盖）；wb-\* 4 个 WorkBuddy 专用不进包（ADR-0005）；**1 个 skill 因上游许可缺失而被排除在收录之外**（见下节）。各收录 skill 目录内的原许可文件原样保留；本文件汇总归属与许可状态。核查方法与逐 skill 台账见维护者审计档案（2026-11）。
 
 ## Apache-2.0
 
@@ -29,7 +29,7 @@
 
 ## 本地自研（iasiv5 仓库维护，无上游归属义务）
 
-wb-2d3d-mix-sketch、wb-data-story-xkcd、wb-engineering-slides、wb-graphic-recording、wb-newyorker-cartoon（五项 wb-* 为 WorkBuddy 专用，不随本 DSH 包分发，仅存仓库）、brainstorming、cleanup、code-review、eli5、grill-with-docs*、handoff、npm-name-claim、wechat-draft、x-article-archive、x-content-retrieve、x-video-download、writing-plans（*grill-with-docs 为 mattpocock 上游冻结同步，已列 MIT 节）
+wb-2d3d-mix-sketch、wb-data-story-xkcd、wb-engineering-slides、wb-graphic-recording、wb-newyorker-cartoon（五项 wb-* 为 WorkBuddy 专用，不随本 DSH 包分发，仅存仓库）、brainstorming、cleanup、code-review、douyin-transcript、eli5、grill-with-docs*、handoff、npm-name-claim、wechat-draft、x-article-archive、x-content-retrieve、x-video-download、writing-plans（*grill-with-docs 为 mattpocock 上游冻结同步，已列 MIT 节）
 
 ---
 

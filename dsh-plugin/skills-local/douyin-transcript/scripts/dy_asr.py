@@ -19,7 +19,7 @@ MODEL = sys.argv[1] if len(sys.argv) > 1 else "small"
 AUDIO = sys.argv[2] if len(sys.argv) > 2 else "audio16k.wav"
 OUT = sys.argv[3] if len(sys.argv) > 3 else "asr.json"
 THREADS = int(sys.argv[4]) if len(sys.argv) > 4 else 2
-MODELS_DIR = os.environ.get("DY_MODELS") or os.path.expanduser("~/workspace/.tools/asr-models")
+MODELS_DIR = os.environ.get("DY_MODELS") or os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "dy", "models")
 # 提示词只做两件事：引导简体输出、给领域词加偏置；逐条校正留给 dy_build 的 corrections
 _terms = [t.strip() for t in os.environ.get("DY_TERMS", "").replace("，", ",").split(",") if t.strip()]
 PROMPT = "以下是普通话的句子。" + ("可能出现的词：" + "、".join(_terms) + "。" if _terms else "")

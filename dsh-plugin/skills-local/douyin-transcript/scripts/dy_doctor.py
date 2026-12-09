@@ -17,8 +17,8 @@ import sys
 import tempfile
 import wave
 
-MODELS = os.environ.get("DY_MODELS") or os.path.expanduser("~/workspace/.tools/asr-models")
-CHROME = os.environ.get("DY_CHROME") or os.path.expanduser("~/workspace/.tools/chrome-cft/chrome-linux64/chrome")
+MODELS = os.environ.get("DY_MODELS") or os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "dy", "models")
+CHROME = os.environ.get("DY_CHROME") or os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "dy", "chrome", "chrome")
 WHISPER_REPO = "Systran/faster-whisper-small"
 SENSE_REPO = "csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17"
 SMOKE = "--smoke" in sys.argv

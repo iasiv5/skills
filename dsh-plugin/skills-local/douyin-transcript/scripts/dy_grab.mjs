@@ -9,8 +9,8 @@ if (!url || !outFile) {
   console.error("usage: node dy_grab.mjs <url> <out.json>");
   process.exit(2);
 }
-const CHROME = `${process.env.HOME}/workspace/.tools/chrome-cft/chrome-linux64/chrome`;
-const PROFILE = process.env.DY_PROFILE || `${process.env.HOME}/workspace/.tools/douyin-transcript/chrome-profile`;
+const CHROME = process.env.DY_CHROME || `${process.env.XDG_DATA_HOME || `${process.env.HOME}/.local/share`}/dy/chrome/chrome`;
+const PROFILE = process.env.DY_PROFILE || `${process.env.XDG_DATA_HOME || `${process.env.HOME}/.local/share`}/dy/chrome-profile`;
 const PORT = 9333;
 const MOBILE = process.env.MOBILE !== "0"; // MOBILE=0 时按桌面浏览器访问
 const MOBILE_UA =

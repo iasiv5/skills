@@ -51,5 +51,6 @@ Chrome 由脚本按 PID 回收，外层由 `timeout` 限时。需要手工清理
 
 ## 资源与耗时
 
-- 运行时目录在 `~/workspace/.tools/` 下：`asr-venv`（Python 依赖）、`asr-models`（whisper small 约 480MB，SenseVoice int8 约 230MB）、`douyin-transcript/chrome-profile`（回访 cookie）。
+- 运行时目录默认在 `$XDG_DATA_HOME/dy`（通常是 `~/.local/share/dy`）：`asr-venv`（Python 依赖）、`models`（whisper small 约 480MB，SenseVoice int8 约 230MB）、`chrome-profile`（回访 cookie）。本机布局不同时，把各项环境变量写进 `~/.config/dy/rc`，`dy` 启动时会加载它；变量表见 `scripts/dy` 头注。
+- Chrome for Testing 需另行准备，`dy setup` 不代下；路径用 `DY_CHROME` 指定。宿主若有资源门禁脚本，用 `DY_RESOURCE_GATE` 指定，转写前会先过门禁。
 - 在一台 2 核 / 3.6GB 的云主机上实测：抓取一次约 25 秒；whisper small（int8，CPU）的转写耗时约为音频时长的 0.6 倍；SenseVoice 核对 5 分钟音频约 30 秒。

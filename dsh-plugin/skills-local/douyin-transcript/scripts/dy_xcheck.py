@@ -16,7 +16,7 @@ import wave
 import numpy as np
 
 WORK = sys.argv[1] if len(sys.argv) > 1 else "."
-MODELS = os.environ.get("DY_MODELS") or os.path.expanduser("~/workspace/.tools/asr-models")
+MODELS = os.environ.get("DY_MODELS") or os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "dy", "models")
 SENSE_REPO = "csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17"
 SR = 16000
 MAX_SPAN = 14.0  # 单段上限（秒），超过则等分
