@@ -1,7 +1,7 @@
 {
   "name": "iasiv5-skills",
   "displayName": "iasiv5 Skills (𝓲-Collection)",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Curated Agent Skills collection (𝓲-Collection) from github.com/iasiv5/skills for Antigravity, DeepSeek Harness, Claude Code, Codex, and Cursor.",
   "logo": "dsh-plugin/icon.svg",
   "suggestedPrompts": [
