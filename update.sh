@@ -9,6 +9,9 @@
 #    （dsh plugin --profile web add @iasiv5/dsh-skills 或市场安装），不走本脚本。
 #    维护者在本仓运行本脚本时，末尾会在依赖就绪时自动重建 dsh-plugin 的 staging
 #    与 manifest（仓库打包步骤，非 DSH 安装动作）；未就绪则提示跳过。
+#    尾段重建走 npm：npm 默认缓存（~/.npm）不可写的机器，先 export
+#    npm_config_cache=<可写路径> 再跑本脚本（retro 2026-12-10 #2A；路径不写死，
+#    各机器自定——本脚本不落任何本机专属设定）。
 
 set -euo pipefail
 

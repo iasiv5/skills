@@ -4,7 +4,7 @@
 // staged-sync verification only (no writes).
 import { createHash } from "node:crypto";
 import { cp, readdir, readFile, rm } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join, relative, resolve } from "node:path";
 import { dirname } from "node:path";
@@ -176,6 +176,23 @@ function collectReferences(dirName, body) {
   });
 }
 
+// --- known dangling refs baseline (retro 2026-12-10 #5) ----------------------
+// reference-integrity-baseline.json 记录存量悬挂引用（rel 路径数组）：class-213
+// 「target missing (pre-existing dangling ref)」命中清单的静音，只对新增 warn；
+// escapes-root / outside-packaged 两类始终打印（它们语义上更接近真问题）。
+// 重新生成：REFERENCE_BASELINE_UPDATE=1 npm run build（以当前存量覆写清单文件）。
+const baselinePath = join(pluginRoot, "reference-integrity-baseline.json");
+const BASELINE_COMMENT =
+  "已知悬挂引用（SKILL.md 引用了上游仓库里本就不存在的文件，carried as-is）。" +
+  "build 对本清单内的悬挂引用静音，只对新增 warn。重新生成：" +
+  "REFERENCE_BASELINE_UPDATE=1 npm run build。2026-12-10 retro #5。";
+let baselineKnown = new Set();
+if (existsSync(baselinePath)) {
+  baselineKnown = new Set(JSON.parse(readFileSync(baselinePath, { encoding: "utf8" })).known);
+}
+const baselineSeen = new Set(); // 本次构建观察到的全部悬挂引用（含清单外新增）
+let knownDangling = 0;
+
 function checkReferences(dirName, dirPath, sourceRoot, body, stagedDirs) {
   let warnings = 0;
   for (const ref of collectReferences(dirName, body)) {
@@ -209,8 +226,13 @@ function checkReferences(dirName, dirPath, sourceRoot, body, stagedDirs) {
       continue;
     }
     if (!existsSync(target)) {
-      warnings += 1;
-      console.warn(`warn: ${dirName}: reference "${ref}" target missing (pre-existing dangling ref, carried as-is): ${rel}`);
+      baselineSeen.add(rel);
+      if (baselineKnown.has(rel)) {
+        knownDangling += 1;
+      } else {
+        warnings += 1;
+        console.warn(`warn: ${dirName}: reference "${ref}" target missing (pre-existing dangling ref, carried as-is): ${rel}`);
+      }
     }
   }
   return warnings;
@@ -403,4 +425,13 @@ if (errors.length > 0) {
   process.exit(1);
 }
 if (checkMode) console.log("check passed: gates green, staged copy in sync");
-if (warningCount > 0) console.log(`reference-integrity warnings (non-blocking, carried as-is): ${warningCount}`);
+if (!checkMode && process.env.REFERENCE_BASELINE_UPDATE === "1") {
+  writeFileSync(
+    baselinePath,
+    JSON.stringify({ _comment: BASELINE_COMMENT, known: [...baselineSeen].sort() }, null, 2) + "\n"
+  );
+  console.log(`reference-integrity baseline written: ${baselineSeen.size} known dangling refs`);
+}
+if (warningCount > 0 || knownDangling > 0) {
+  console.log(`reference-integrity warnings (non-blocking, carried as-is): ${warningCount} new, ${knownDangling} known (baseline)`);
+}

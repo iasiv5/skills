@@ -1,0 +1,12 @@
+{
+  "_comment": "已知悬挂引用（SKILL.md 引用了上游仓库里本就不存在的文件，carried as-is）。build 对本清单内的悬挂引用静音，只对新增 warn。重新生成：REFERENCE_BASELINE_UPDATE=1 npm run build。2026-12-10 retro #5。",
+  "known": [
+    "domain-modeling/docs/adr",
+    "guizang-social-card-skill/assets/SOURCES.md",
+    "guizang-social-card-skill/assets/hero-mountain.jpg",
+    "guizang-social-card-skill/assets/ui-pulse-card.png",
+    "improve-codebase-architecture/docs/adr",
+    "review-charter/scripts/sensitive-scan.sh",
+    "x-article-archive/assets/avatars"
+  ]
+}
