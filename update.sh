@@ -104,8 +104,10 @@ get_clone() {
 }
 
 # 从 .your-skill-collection.json 读取条目列表（排除 skip 和 local，支持按名称过滤）
-# 输出格式: name TAB repo TAB mode TAB payload
-#   mode=subdir: payload=子目录路径（或空）
+# 输出格式: name <US> repo <US> mode <US> payload <US> sparse_json
+#   分隔符用 \x1f (US)：bash 的 IFS 空白（含 tab）会把连续分隔符合并、吞掉空字段，
+#   无 subdir 条目的 payload 曾错位成 sparse_json 的 "[]"（2026-12-10 实录）
+#   mode=subdir: payload=子目录路径（或空=整仓克隆）
 #   mode=files:  payload=JSON 数组字符串
 read_skills() {
   python3 -c "
@@ -122,16 +124,16 @@ for name, cfg in data.get('skills', {}).items():
         continue
     if 'files' in cfg:
         import json as j
-        print(name + '\\t' + cfg['repo'] + '\\tfiles\\t' + j.dumps(cfg['files']) + '\\t' + j.dumps(cfg.get('sparse', [])))
+        print('\x1f'.join([name, cfg['repo'], 'files', j.dumps(cfg['files']), j.dumps(cfg.get('sparse', []))]))
     else:
-        print(name + '\\t' + cfg['repo'] + '\\tsubdir\\t' + cfg.get('subdir', '') + '\\t[]')
+        print('\x1f'.join([name, cfg['repo'], 'subdir', cfg.get('subdir', ''), '[]']))
 " "$FILTER" "$PYTHON_DIR"
 }
 
 [[ -n "$FILTER" ]] && log "更新 skills: $FILTER" || log "更新所有 skills"
 echo
 
-while IFS=$'\t' read -r name repo mode payload sparse_json; do
+while IFS=$'\x1f' read -r name repo mode payload sparse_json; do
   printf '  %s\n' "$name"
   dest="$SKILLS_DIR/$name"
 
