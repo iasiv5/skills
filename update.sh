@@ -147,7 +147,7 @@ while IFS=$'\x1f' read -r name repo mode payload sparse_json; do
   BACKUP_DIR="$REPO_ROOT/.backup"
   mkdir -p "$BACKUP_DIR"
   if [[ -d "$dest" ]]; then
-    rm -rf "$BACKUP_DIR/$name"
+    rm -rf "${BACKUP_DIR:?}/${name:?}"
     cp -r "$dest" "$BACKUP_DIR/$name"
     rm -rf "$dest"
   fi
