@@ -1,7 +1,8 @@
 ---
 name: wb-newyorker-cartoon
-description: 将文章或观点构思成两套隐喻场景，并生成《纽约客》风格的朱红点缀钢笔社论漫画（WorkBuddy 专用）。
-display_name: 纽约客漫画 · CartoonSynth
+description: "将文章或观点构思成两套隐喻场景，并生成《纽约客》风格的朱红点缀钢笔社论漫画（WorkBuddy 专用）。"
+display_name: "纽约客漫画 · CartoonSynth"
+disable-model-invocation: true
 ---
 
 # 纽约客漫画 · CartoonSynth
