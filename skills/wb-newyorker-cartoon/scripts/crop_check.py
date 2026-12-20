@@ -2,12 +2,14 @@
 """出图核验的三件事：量四角暖差、缩整图、裁切放大有字的地方。纯 PIL。
 
 用法：
-  python crop_check.py <成图> --out <输出目录> [--preview 宽] [--crop 名:x0,y0,x1,y1 ...]
+  python crop_check.py <成图> --out <输出目录> [--preview 宽] [--crop 名:x0,y0,x1,y1 ...] [--crop-px 名:x0,y0,x1,y1 ...]
 
-  --crop 的坐标是 0–1 的画面比例。在 preview.png 上量出像素坐标后，换算方式：
-      比例 x = 像素 x ÷ preview 的宽      比例 y = 像素 y ÷ preview 的高
-  preview 的宽高会在输出里打印。两轴除的基数不同，别除成原图的宽高。
-  一条命令可以带多个 --crop，每块单独出一个 png。
+  裁切有两种坐标，挑一种：
+  --crop-px  preview.png 上的像素坐标（整数）。先跑一遍看 preview，在上面量出像素直接填，
+             脚本换算比例。推荐用这个：量的和填的是同一套数，中间没有心算。
+  --crop     0–1 画面比例。x = 像素 x ÷ preview 的宽，y = 像素 y ÷ preview 的高。
+             两轴除的基数不同，别除成原图的宽高。preview 的宽高会在输出里打印。
+  一条命令可以带多个 --crop / --crop-px，每块单独出一个 png。
 
 输出：
   <输出目录>/preview.png            整图缩略图，宽默认 1400，ViewImage 能直接看
@@ -44,11 +46,30 @@ def corner_warmth(im):
     return out
 
 
+def parse_crop_px(spec):
+    """--crop-px：preview.png 上的像素坐标（整数）。范围在 main 里按预览宽高核。"""
+    name, nums = spec.split(":")
+    vals = [int(v) for v in nums.split(",")]
+    if len(vals) != 4:
+        raise argparse.ArgumentTypeError("--crop-px 要 4 个整数：x0,y0,x1,y1，收到 %r" % spec)
+    x0, y0, x1, y1 = vals
+    if not (0 <= x0 < x1 and 0 <= y0 < y1):
+        raise argparse.ArgumentTypeError("--crop-px 要满足 x0<x1、y0<y1，收到 %r" % spec)
+    return name, (x0, y0, x1, y1)
+
+
+def px_to_ratio(px, pw, ph):
+    """preview 像素 → 0–1 比例。x 除预览宽、y 除预览高，两轴基数不同。"""
+    x0, y0, x1, y1 = px
+    return (x0 / float(pw), y0 / float(ph), x1 / float(pw), y1 / float(ph))
+
+
 def make_preview(im, dst, width):
     w, h = im.size
     s = width / float(w)
-    im.resize((width, int(h * s)), Image.LANCZOS).save(dst)
-    return int(h * s)
+    ph = int(h * s)
+    im.resize((width, ph), Image.LANCZOS).save(dst)
+    return ph
 
 
 def make_crop(im, dst, box):
@@ -82,6 +103,8 @@ def main():
     ap.add_argument("--preview", type=int, default=PREVIEW_W, help="整图缩略图宽度，默认 1400")
     ap.add_argument("--crop", type=parse_crop, action="append", default=[],
                     metavar="名:x0,y0,x1,y1", help="裁切区域（0–1 比例），可多次")
+    ap.add_argument("--crop-px", type=parse_crop_px, action="append", default=[],
+                    metavar="名:x0,y0,x1,y1", help="裁切区域，preview.png 上的像素坐标，可多次；脚本换算成比例")
     a = ap.parse_args()
 
     im = Image.open(a.src).convert("RGB")
@@ -97,10 +120,19 @@ def main():
     ph = make_preview(im, pv, a.preview)
     print("  preview  %s  %dx%d" % (pv, a.preview, ph))
 
-    for name, box in a.crop:
+    # --crop-px 按刚生成的预览宽高换算成比例，和 --crop 合并后一起裁
+    crops = list(a.crop)
+    for name, px in a.crop_px:
+        if px[2] > a.preview or px[3] > ph:
+            ap.error("--crop-px %s:%d,%d,%d,%d 超出 preview %dx%d（像素坐标只认预览的宽高）" % (
+                (name,) + px + (a.preview, ph)))
+        crops.append((name, px_to_ratio(px, a.preview, ph)))
+
+    for name, box in crops:
         dst = os.path.join(a.out, "crop-%s.png" % name)
         size, s = make_crop(im, dst, box)
-        print("  crop %-12s %s  %dx%d  scale=%.2f" % (name, dst, size[0], size[1], s))
+        print("  crop %-12s %s  %dx%d  scale=%.2f  box=(%.3f,%.3f,%.3f,%.3f)" % (
+            name, dst, size[0], size[1], s, box[0], box[1], box[2], box[3]))
 
 
 if __name__ == "__main__":
