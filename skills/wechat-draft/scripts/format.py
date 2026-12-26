@@ -11,6 +11,7 @@
 """
 
 import argparse
+import html as html_lib
 import json
 import re
 import shutil
@@ -323,6 +324,21 @@ def copy_markdown_images(text: str, input_dir: Path, output_dir: Path) -> str:
     return re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", replace_md_img, text)
 
 
+def _is_same_url_text(text: str, href: str) -> bool:
+    """判断链接锚文本是否与目标 URL 等价（忽略首尾空白、尾部斜杠及协议前缀差异）"""
+    plain_text = html_lib.unescape(re.sub(r"<[^>]+>", "", text)).strip()
+    plain_href = html_lib.unescape(href).strip()
+    if not plain_text:
+        return True
+    t_norm = plain_text.rstrip("/")
+    h_norm = plain_href.rstrip("/")
+    if t_norm == h_norm:
+        return True
+    t_no_scheme = re.sub(r"^https?://", "", t_norm, flags=re.I)
+    h_no_scheme = re.sub(r"^https?://", "", h_norm, flags=re.I)
+    return t_no_scheme == h_no_scheme
+
+
 def extract_links_as_footnotes(html: str) -> tuple[str, str]:
     """提取外部链接转为脚注格式
 
@@ -355,11 +371,14 @@ def extract_links_as_footnotes(html: str) -> tuple[str, str]:
     if not footnotes:
         return processed, ""
 
-    # 生成脚注区
+    # 生成脚注区（裸 URL 链接不重复打印两遍）
     fn_html = f'<section style="{ph_section}">\n'
     fn_html += f'<p style="{ph_title}">参考链接</p>\n'
     for idx, text, href in footnotes:
-        fn_html += f'<p style="{ph_item}">[{idx}] {text}: {href}</p>\n'
+        if _is_same_url_text(text, href):
+            fn_html += f'<p style="{ph_item}">[{idx}] {href}</p>\n'
+        else:
+            fn_html += f'<p style="{ph_item}">[{idx}] {text}: {href}</p>\n'
     fn_html += "</section>"
 
     return processed, fn_html
