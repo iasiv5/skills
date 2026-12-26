@@ -16,11 +16,11 @@ pip install -r {skill_dir}/requirements.txt
 | 参数 | 说明 |
 |------|------|
 | --input / -i | Markdown 文件，必填 |
-| --theme / -t | 直接指定主题 |
+| --theme / -t | 直接指定主题（默认：`wenyan-classic`） |
 | --output / -o | 输出目录 |
 | --no-open | 不自动打开浏览器 |
-| --gallery | 主题画廊模式（预览多个主题） |
-| --recommend | gallery 中高亮推荐的主题 ID，**空格分隔**，如 `--recommend newspaper magazine ink` |
+| --gallery | 主题画廊模式（预览全部 12 套主题） |
+| --recommend | gallery 中高亮推荐的主题 ID，**空格分隔**，如 `--recommend wenyan-classic wenyan-lapis ink` |
 | --format | wechat / html / plain |
 
 示例：
@@ -30,12 +30,12 @@ pip install -r {skill_dir}/requirements.txt
 python3 {skill_dir}/scripts/format.py \
   --input "文章路径.md" \
   --gallery \
-  --recommend newspaper magazine ink
+  --recommend wenyan-classic wenyan-lapis ink
 
-# 指定主题直接排版
+# 指定主题直接排版（不传 --theme 时默认 wenyan-classic）
 python3 {skill_dir}/scripts/format.py \
   --input "文章路径.md" \
-  --theme newspaper
+  --theme wenyan-classic
 ```
 
 ## 容器语法（format.py 扩展，不改字面）

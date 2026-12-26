@@ -6,7 +6,7 @@
 所以所有样式必须用 style="..." 内联写在每个标签上。
 
 用法:
-    python3 format.py --input article.md --theme elegant [--output /path]
+    python3 format.py --input article.md --theme wenyan-classic [--output /path]
     python3 format.py --input article.md --format plain  # 纯 HTML 输出（无微信兼容处理）
 """
 
@@ -31,29 +31,34 @@ FOOTNOTE_PLACEHOLDERS = {
     "footnote_item": f"{_FN_PREFIX}ITEM__",
 }
 
-# ── Callout 类型颜色映射（语义色，不依赖主题）──────────────────────────
+# ── Callout 类型颜色映射（语义色，不依赖主题，满足 WCAG AA 对比度）──────
 CALLOUT_TYPE_COLORS = {
-    "tip":       {"border": "#10b981", "bg": "rgba(16,185,129,0.06)", "icon": "\U0001f4a1"},
-    "note":      {"border": "#3b82f6", "bg": "rgba(59,130,246,0.06)", "icon": "\U0001f4dd"},
-    "important": {"border": "#8b5cf6", "bg": "rgba(139,92,246,0.06)", "icon": "\u26a1"},
-    "warning":   {"border": "#f59e0b", "bg": "rgba(245,158,11,0.06)", "icon": "\u26a0\ufe0f"},
-    "caution":   {"border": "#ef4444", "bg": "rgba(239,68,68,0.06)",  "icon": "\U0001f534"},
+    "tip":       {"border": "#0f766e", "bg": "#f0fdfa", "label": "TIP"},
+    "note":      {"border": "#1d4ed8", "bg": "#eff6ff", "label": "NOTE"},
+    "important": {"border": "#6d28d9", "bg": "#f5f3ff", "label": "IMPORTANT"},
+    "warning":   {"border": "#b45309", "bg": "#fffbeb", "label": "WARNING"},
+    "caution":   {"border": "#b91c1c", "bg": "#fef2f2", "label": "CAUTION"},
     "callout":   None,  # 默认用主题色，不覆盖
 }
 
-# Gallery 核心主题列表（按用途分类，不存在的会跳过）
-GALLERY_THEMES = [
-    # 深度长文（4）
-    "newspaper", "magazine", "ink", "coffee-house",
-    # 科技产品（4）
-    "bytedance", "github", "sspai", "midnight",
-    # 文艺随笔（4）
-    "terracotta", "mint-fresh", "sunset-amber", "lavender-dream",
-    # 活力动态（4）
-    "sports", "bauhaus", "chinese", "wechat-native",
-    # 模板布局（4，每种布局1个代表）
-    "minimal-gold", "focus-blue", "elegant-green", "bold-blue",
+# Gallery 主题分组（精选 12 套：7 套文颜全套 + 5 套打磨精选）
+GALLERY_GROUPS = [
+    ("文颜精选", [
+        "wenyan-classic", "wenyan-lapis", "wenyan-pie", "wenyan-orangeheart",
+        "wenyan-phycat", "wenyan-maize", "wenyan-purple",
+    ]),
+    ("深度长文", ["ink", "newspaper", "magazine"]),
+    ("科技工程", ["github", "midnight"]),
 ]
+
+# 默认推荐（契合 iasi.AI 气质：纯文字流 + 技术长文）
+IASI_RECOMMENDED = [
+    "wenyan-classic", "wenyan-lapis", "wenyan-pie",
+    "ink", "newspaper", "magazine", "github",
+]
+
+# Gallery 核心主题列表（按分组展开，不存在的会跳过）
+GALLERY_THEMES = [tid for _, tids in GALLERY_GROUPS for tid in tids]
 
 # Gallery 示例文章（写死，不用用户文章）
 GALLERY_DEMO_MARKDOWN = """\
@@ -103,7 +108,9 @@ try:
     with open(SKILL_DIR / "config.json", encoding="utf-8") as f:
         CONFIG = json.load(f)
     OUTPUT_DIR = Path(CONFIG["output_dir"]) if CONFIG.get("output_dir") else SKILL_DIR / "output"
-    DEFAULT_THEME = CONFIG["settings"]["default_theme"]
+    DEFAULT_THEME = CONFIG.get("settings", {}).get("default_theme") or "wenyan-classic"
+    if not (THEMES_DIR / f"{DEFAULT_THEME}.json").exists():
+        DEFAULT_THEME = "wenyan-classic"
     AUTO_OPEN = CONFIG["settings"]["auto_open_browser"]
 except FileNotFoundError:
     print("错误: 配置文件不存在\n"
@@ -124,7 +131,7 @@ except (KeyError, TypeError) as e:
 # ── 主题加载 ────────────────────────────────────────────────────────────
 def load_theme(theme_name: str) -> dict:
     """加载主题。支持三种格式：
-    1. 传统主题名: 'terracotta' → themes/terracotta.json
+    1. 传统主题名: 'wenyan-classic' → themes/wenyan-classic.json
     2. 矩阵组合名: 'accent-ocean' → layouts/accent.json + palettes/ocean.json 合并
     3. 如果都找不到，报错
     """
@@ -765,106 +772,112 @@ def inject_dark_mode_attrs(html: str, dark_mode: dict, style_map: dict) -> str:
     return html
 
 
-def _basic_syntax_highlight(code_html: str) -> str:
-    """增强语法高亮：注释、字符串、关键字、数字、装饰器、类型"""
-    # 装饰器 @xxx
-    code_html = re.sub(
-        r'(@\w+)',
-        r'<span style="color:#c586c0">\1</span>',
-        code_html
-    )
-    # 单行注释 // ... 和 # ...（排除 URL 中的 ://）
-    code_html = re.sub(
-        r'(?<!:)(//.*?)(<br>|$)',
-        r'<span style="color:#6a9955">\1</span>\2',
-        code_html
-    )
-    code_html = re.sub(
-        r'(#[^{].*?)(<br>|$)',
-        r'<span style="color:#6a9955">\1</span>\2',
-        code_html
-    )
-    # f-string: f"..." / f'...'（Python）
-    code_html = re.sub(
-        r'(f&quot;.*?&quot;|f&#x27;.*?&#x27;|f"[^"<]*?"|f\'[^\'<]*?\')',
-        r'<span style="color:#ce9178">\1</span>',
-        code_html
-    )
-    # 模板字符串 `...`（JS）
-    code_html = re.sub(
-        r'(`[^`<]*?`)',
-        r'<span style="color:#ce9178">\1</span>',
-        code_html
-    )
-    # 字符串（双引号和单引号，HTML 转义形式）
-    code_html = re.sub(
-        r'(&quot;.*?&quot;|&#x27;.*?&#x27;|"[^"<]*?"|\'[^\'<]*?\')',
-        r'<span style="color:#ce9178">\1</span>',
-        code_html
-    )
-    # 数字（整数和浮点数）
-    code_html = re.sub(
-        r'(?<![a-zA-Z0-9_])(\d+\.?\d*)',
-        r'<span style="color:#b5cea8">\1</span>',
-        code_html
-    )
-    # 常见关键字
-    keywords = [
-        'function', 'const', 'let', 'var', 'return', 'if', 'else', 'for', 'while',
-        'import', 'from', 'export', 'class', 'def', 'print', 'async', 'await',
-        'try', 'catch', 'throw', 'new', 'this', 'true', 'false', 'null', 'None',
-        'True', 'False', 'elif', 'except', 'finally', 'with', 'as', 'in', 'not',
-        'and', 'or', 'is', 'lambda', 'yield', 'pass', 'break', 'continue',
-        'do', 'switch', 'case', 'default', 'typeof', 'instanceof', 'void',
-        'struct', 'enum', 'impl', 'trait', 'pub', 'fn', 'mut', 'self', 'Self',
-        'type', 'interface', 'extends', 'implements', 'abstract', 'static',
-        'raise', 'del', 'global', 'nonlocal', 'assert',
-    ]
-    for kw in keywords:
-        code_html = re.sub(
-            rf'(?<![a-zA-Z0-9_])({kw})(?![a-zA-Z0-9_])',
-            rf'<span style="color:#569cd6">\1</span>',
-            code_html
-        )
-    # 内置类型/函数
-    builtins = [
-        'int', 'str', 'float', 'bool', 'list', 'dict', 'set', 'tuple',
-        'len', 'range', 'enumerate', 'zip', 'map', 'filter', 'sorted',
-        'String', 'Number', 'Boolean', 'Array', 'Object', 'Promise',
-        'console', 'document', 'window', 'Math', 'JSON', 'Date',
-    ]
-    for bt in builtins:
-        code_html = re.sub(
-            rf'(?<![a-zA-Z0-9_])({bt})(?![a-zA-Z0-9_])',
-            rf'<span style="color:#4ec9b0">\1</span>',
-            code_html
-        )
-    return code_html
-
-
 def _hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
-    """将 #RRGGBB 转为 (r, g, b) 元组"""
-    h = hex_color.lstrip("#")
-    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    """将 #RRGGBB 或 #RGB 转为 (r, g, b) 元组"""
+    h = (hex_color or "").strip().lstrip("#")
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
+    if len(h) != 6:
+        return (51, 51, 51)
+    try:
+        return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    except ValueError:
+        return (51, 51, 51)
+
+
+def _is_dark_color(color_str: str) -> bool:
+    """判断十六进制颜色是否为深色背景（基于相对亮度）"""
+    if not color_str or not color_str.strip().startswith("#"):
+        return False
+    r, g, b = _hex_to_rgb(color_str)
+    luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+    return luminance < 0.45
+
+
+_SYNTAX_KEYWORDS = (
+    "function|const|let|var|return|if|else|for|while|import|from|export|class|def|"
+    "print|async|await|try|catch|throw|new|this|true|false|null|None|True|False|"
+    "elif|except|finally|with|as|in|not|and|or|is|lambda|yield|pass|break|continue|"
+    "do|switch|case|default|typeof|instanceof|void|struct|enum|impl|trait|pub|fn|"
+    "mut|self|Self|type|interface|extends|implements|abstract|static|raise|del|"
+    "global|nonlocal|assert"
+)
+
+_SYNTAX_BUILTINS = (
+    "int|str|float|bool|list|dict|set|tuple|len|range|enumerate|zip|map|filter|"
+    "sorted|String|Number|Boolean|Array|Object|Promise|console|document|window|"
+    "Math|JSON|Date"
+)
+
+_SYNTAX_TOKEN_RE = re.compile(
+    r"(?P<tag><[^>]+>)"
+    r"|(?P<comment>(?<!:)//[^<\n]*|#[^{<\n][^<\n]*)"
+    r"|(?P<string>f?&quot;(?:[^&]|&(?!quot;))*?&quot;|f?&#x27;(?:[^&]|&(?!#x27;))*?&#x27;|`[^`<]*?`)"
+    r"|(?P<decorator>@[a-zA-Z_]\w*)"
+    r"|(?P<keyword>\b(?:" + _SYNTAX_KEYWORDS + r")\b)"
+    r"|(?P<builtin>\b(?:" + _SYNTAX_BUILTINS + r")\b)"
+    r"|(?P<number>\b\d+(?:\.\d+)?\b)"
+)
+
+
+def _basic_syntax_highlight(code_html: str, is_dark: bool = True) -> str:
+    """单遍词法高亮：不破坏 HTML 标签与属性，自动适配深/浅代码块背景"""
+    palette = (
+        {
+            "comment": "#7f848e",
+            "string": "#98c379",
+            "decorator": "#e5c07b",
+            "keyword": "#c678dd",
+            "builtin": "#56b6c2",
+            "number": "#d19a66",
+        }
+        if is_dark
+        else {
+            "comment": "#6a737d",
+            "string": "#0a6e31",
+            "decorator": "#b45309",
+            "keyword": "#b91c1c",
+            "builtin": "#6f42c1",
+            "number": "#005cc5",
+        }
+    )
+
+    def _replace(match: re.Match) -> str:
+        kind = match.lastgroup
+        text = match.group(0)
+        if kind == "tag":
+            return text
+        color = palette.get(kind)
+        if not color:
+            return text
+        return f'<span style="color:{color}">{text}</span>'
+
+    return _SYNTAX_TOKEN_RE.sub(_replace, code_html)
 
 
 def _inject_container_styles(html: str, theme: dict) -> str:
-    """为围栏容器注入内联样式
-
-    所有样式硬编码，不依赖主题 JSON（除了需要主题 accent 色的地方）。
-    """
-    # 获取主题 accent 色，用于对话右气泡背景
-    accent_hex = theme.get("colors", {}).get("accent", "#07C160")
+    """为围栏容器注入内联样式（自适应主题深浅背景与色板，满足 WCAG AA 对比度）"""
+    colors = theme.get("colors", {})
+    accent_hex = colors.get("accent", "#07C160")
+    bg_hex = colors.get("background", "#ffffff")
+    primary_hex = colors.get("primary", "#22252a")
+    is_dark = _is_dark_color(bg_hex)
     r, g, b = _hex_to_rgb(accent_hex)
-    right_bubble_bg = f"rgba({r},{g},{b},0.08)"
+
+    surface_bg = "#1c202c" if is_dark else "#f7f8fa"
+    card_bg = "#181b25" if is_dark else "#ffffff"
+    border_col = "rgba(255,255,255,0.12)" if is_dark else "rgba(0,0,0,0.08)"
+    muted_text = "#9ca3b4" if is_dark else "#5c636e"
+    body_text = primary_hex if primary_hex else ("#d8dde8" if is_dark else "#262930")
+    right_bubble_bg = f"rgba({r},{g},{b},{0.18 if is_dark else 0.08})"
 
     # ── dialogue 容器 ──
-    dialogue_container = "margin:20px 0;padding:16px;background:#f8f9fa;border-radius:12px"
-    dialogue_title = "text-align:center;font-size:14px;color:#999;margin-bottom:12px"
-    dialogue_speaker = "font-size:12px;color:#999;margin-bottom:4px"
-    dialogue_text = "font-size:15px;color:#333;line-height:1.6;margin:0"
-    left_bubble = f"max-width:80%;background:#fff;border-radius:0 12px 12px 12px;padding:10px 14px;margin:8px 20% 8px 0;box-shadow:0 1px 2px rgba(0,0,0,0.05)"
-    right_bubble = f"max-width:80%;background:{right_bubble_bg};border-radius:12px 0 12px 12px;padding:10px 14px;margin:8px 0 8px 20%;box-shadow:0 1px 2px rgba(0,0,0,0.05)"
+    dialogue_container = f"margin:22px 0;padding:16px;background:{surface_bg};border-radius:10px;border:1px solid {border_col}"
+    dialogue_title = f"text-align:center;font-size:13px;color:{muted_text};margin:0 0 12px 0;letter-spacing:0.04em"
+    dialogue_speaker = f"font-size:12px;color:{muted_text};margin:0 0 4px 0"
+    dialogue_text = f"font-size:15px;color:{body_text};line-height:1.7;margin:0"
+    left_bubble = f"max-width:82%;background:{card_bg};border:1px solid {border_col};border-radius:2px 10px 10px 10px;padding:10px 14px;margin:8px 18% 8px 0"
+    right_bubble = f"max-width:82%;background:{right_bubble_bg};border-radius:10px 2px 10px 10px;padding:10px 14px;margin:8px 0 8px 18%"
 
     html = html.replace(
         '<section data-container="dialogue">',
@@ -954,10 +967,11 @@ def _inject_container_styles(html: str, theme: dict) -> str:
     )
 
     # ── stat 容器（关键数字）──
-    accent_04 = f"rgba({r},{g},{b},0.04)"
-    stat_container = f"text-align:center;padding:24px 16px;margin:20px 0;background:{accent_04};border-radius:12px"
-    stat_number = f"font-size:48px;font-weight:800;color:{accent_hex};line-height:1.2;margin:0 0 4px 0"
-    stat_label = "font-size:14px;color:#666;margin:0"
+    accent_05 = f"rgba({r},{g},{b},{0.12 if is_dark else 0.05})"
+    stat_border = f"rgba({r},{g},{b},{0.28 if is_dark else 0.16})"
+    stat_container = f"text-align:center;padding:24px 18px;margin:24px 0;background:{accent_05};border:1px solid {stat_border};border-radius:10px"
+    stat_number = f"font-size:40px;font-weight:700;color:{accent_hex};line-height:1.2;margin:0 0 6px 0;letter-spacing:-0.02em"
+    stat_label = f"font-size:14px;color:{muted_text};margin:0;line-height:1.5"
 
     html = html.replace(
         '<section data-container="stat">',
@@ -973,13 +987,13 @@ def _inject_container_styles(html: str, theme: dict) -> str:
     )
 
     # ── timeline 容器（时间线）──
-    accent_20 = f"rgba({r},{g},{b},0.2)"
-    timeline_container = "margin:20px 0;padding:16px"
-    timeline_title = "text-align:center;font-size:14px;color:#999;margin-bottom:16px"
-    timeline_item = "display:flex;margin-bottom:12px"
-    timeline_time = f"min-width:80px;font-size:14px;font-weight:700;color:{accent_hex};text-align:right;padding-right:16px"
-    timeline_dot = f"color:{accent_hex};font-size:12px;flex-shrink:0;margin-top:2px;line-height:1"
-    timeline_content = f"font-size:15px;color:#333;line-height:1.6;padding-bottom:16px;border-left:2px solid {accent_20};padding-left:12px;margin-left:5px"
+    accent_25 = f"rgba({r},{g},{b},0.28)"
+    timeline_container = f"margin:22px 0;padding:16px 14px;background:{surface_bg};border:1px solid {border_col};border-radius:10px"
+    timeline_title = f"text-align:left;font-size:13px;font-weight:600;color:{muted_text};margin:0 0 14px 0;letter-spacing:0.04em"
+    timeline_item = "display:flex;margin-bottom:10px"
+    timeline_time = f"min-width:76px;font-size:13px;font-weight:700;color:{accent_hex};text-align:right;padding-right:14px;padding-top:2px"
+    timeline_dot = f"color:{accent_hex};font-size:10px;flex-shrink:0;margin-top:5px;line-height:1"
+    timeline_content = f"font-size:15px;color:{body_text};line-height:1.7;padding-bottom:12px;border-left:2px solid {accent_25};padding-left:12px;margin-left:6px"
 
     html = html.replace(
         '<section data-container="timeline">',
@@ -1007,11 +1021,11 @@ def _inject_container_styles(html: str, theme: dict) -> str:
     )
 
     # ── steps 容器（步骤流程）──
-    steps_container = "margin:20px 0;padding:16px"
-    steps_title = "text-align:center;font-size:14px;color:#999;margin-bottom:16px"
+    steps_container = f"margin:24px 0;padding:18px 18px 10px;background:{surface_bg};border:1px solid {border_col};border-radius:10px"
+    steps_title = f"text-align:left;font-size:14px;font-weight:700;color:{body_text};margin:0 0 14px 0;letter-spacing:0.02em"
     steps_item = "display:flex;align-items:flex-start;margin-bottom:12px"
-    steps_number = f"display:inline-flex;width:28px;height:28px;border-radius:50%;background:{accent_hex};color:#fff;font-size:14px;font-weight:700;align-items:center;justify-content:center;flex-shrink:0;margin-right:12px;line-height:1"
-    steps_content = "font-size:15px;color:#333;line-height:1.6;padding-top:3px"
+    steps_number = f"display:inline-flex;width:24px;height:24px;border-radius:50%;background:{accent_hex};color:#ffffff;font-size:12px;font-weight:700;align-items:center;justify-content:center;flex-shrink:0;margin-right:12px;margin-top:2px;line-height:1"
+    steps_content = f"font-size:15px;color:{body_text};line-height:1.7;padding-top:1px"
 
     html = html.replace(
         '<section data-container="steps">',
@@ -1035,12 +1049,12 @@ def _inject_container_styles(html: str, theme: dict) -> str:
     )
 
     # ── compare 容器（对比卡片）──
-    compare_container = "margin:20px 0;padding:16px"
-    compare_header = "display:flex;margin-bottom:8px"
-    compare_header_cell = f"flex:1;text-align:center;font-weight:700;color:{accent_hex};padding:8px"
-    compare_row = "display:flex;border-top:1px solid #eee;padding:8px 0"
-    compare_left = "flex:1;text-align:center;font-size:14px;color:#666;padding:8px"
-    compare_right = "flex:1;text-align:center;font-size:14px;color:#333;padding:8px;font-weight:600"
+    compare_container = f"margin:22px 0;padding:14px 16px;background:{surface_bg};border:1px solid {border_col};border-radius:10px"
+    compare_header = "display:flex;margin-bottom:6px"
+    compare_header_cell = f"flex:1;text-align:center;font-size:14px;font-weight:700;color:{accent_hex};padding:6px 8px"
+    compare_row = f"display:flex;border-top:1px solid {border_col};padding:8px 0"
+    compare_left = f"flex:1;text-align:center;font-size:14px;color:{muted_text};padding:4px 8px;line-height:1.6"
+    compare_right = f"flex:1;text-align:center;font-size:14px;color:{body_text};padding:4px 8px;font-weight:600;line-height:1.6"
 
     html = html.replace(
         '<section data-container="compare">',
@@ -1071,13 +1085,13 @@ def _inject_container_styles(html: str, theme: dict) -> str:
         f'<span data-container="compare-right" style="{compare_right}">'
     )
 
-    # ── quote-card 容器（人物引言）──
-    accent_03 = f"rgba({r},{g},{b},0.03)"
-    accent_15 = f"rgba({r},{g},{b},0.15)"
-    quote_container = f"margin:24px 0;padding:20px 24px;background:{accent_03};border-radius:12px;border-left:3px solid {accent_hex}"
-    quote_mark = f"font-size:36px;color:{accent_15};margin:0;line-height:1"
-    quote_text = "font-size:17px;color:#333;line-height:1.8;margin:8px 0 12px;font-style:italic"
-    quote_author = "font-size:13px;color:#999;text-align:right;margin:0"
+    # ── quote-card 容器（人物引言：方正编辑竖线，不做圆角+单侧粗条）──
+    accent_04 = f"rgba({r},{g},{b},{0.10 if is_dark else 0.04})"
+    accent_22 = f"rgba({r},{g},{b},0.28)"
+    quote_container = f"margin:24px 0;padding:18px 20px;background:{accent_04};border-left:3px solid {accent_hex}"
+    quote_mark = f"font-size:28px;color:{accent_22};margin:0;line-height:1"
+    quote_text = f"font-size:16px;color:{body_text};line-height:1.8;margin:6px 0 12px"
+    quote_author = f"font-size:13px;color:{muted_text};text-align:right;margin:0"
 
     html = html.replace(
         '<section data-container="quote-card">',
@@ -1130,12 +1144,19 @@ def inject_inline_styles(html: str, theme: dict, skip_wrapper: bool = False) -> 
     html = re.sub(r"<blockquote>(.*?)</blockquote>", style_blockquote, html, flags=re.DOTALL)
 
     # === 4. 处理 pre > code（必须在单独的 code 之前）===
+    code_bg_ref = styles.get("pre", {}).get("background") or styles.get("code_block", {}).get("background", "#282c34")
+    code_is_dark = _is_dark_color(code_bg_ref)
+    header_mode = theme.get("code_header_style", "mac")
+
     def style_pre(match):
         pre_content = match.group(1)
         pre_style = style_map.get("pre", "")
         pre_code_style = style_map.get("pre_code", "")
         code_block_style = style_map.get("code_block", "")
         code_header_style = style_map.get("code_header", "")
+        # 提取语言标签
+        lang_match = re.search(r'class="language-([\w+-]+)"', pre_content)
+        lang_name = lang_match.group(1).upper() if lang_match else ""
         # 保护空格：公众号编辑器会压缩连续空格，用 &nbsp; 替换
         def protect_spaces(text):
             parts = re.split(r'(<[^>]+>)', text)
@@ -1144,31 +1165,45 @@ def inject_inline_styles(html: str, theme: dict, skip_wrapper: bool = False) -> 
                     part = part.replace(' ', '&nbsp;')
                 parts[i] = part
             return ''.join(parts)
+        # 语法高亮：仅对有语言标记的代码块启用（单遍词法高亮，不破坏标签）
+        if lang_match:
+            pre_content = _basic_syntax_highlight(pre_content, is_dark=code_is_dark)
         pre_content = protect_spaces(pre_content)
         # 公众号编辑器会吃掉 pre 里的 \n，必须转成 <br> 才能保留换行
         pre_content = pre_content.replace("\n", "<br>")
-        # 语法高亮：仅对有语言标记的代码块启用（避免破坏 URL 等纯文本内容）
-        has_language = bool(re.search(r'class="language-', pre_content))
-        if has_language:
-            pre_content = _basic_syntax_highlight(pre_content)
         # 替换内部 code 标签
         pre_content = re.sub(
             r"<code[^>]*>",
             f'<code style="{pre_code_style}">',
             pre_content,
         )
-        # Mac 风格工具栏（红黄绿三圆点）
-        dot_base = "display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px"
-        mac_header = (
-            f'<section style="{code_header_style}">'
-            f'<span style="{dot_base};background:#FF5F56"></span>'
-            f'<span style="{dot_base};background:#FFBD2E"></span>'
-            f'<span style="{dot_base};background:#27C93F"></span>'
-            f'</section>'
+        # 顶部工具栏（支持 mac / minimal / none）
+        lang_color = "#8b949e" if code_is_dark else "#656d76"
+        lang_badge = (
+            f'<span style="margin-left:auto;font-size:11px;font-weight:600;letter-spacing:0.06em;color:{lang_color};font-family:\'SF Mono\',Consolas,monospace">{lang_name}</span>'
+            if lang_name else ""
         )
+        if header_mode == "none":
+            header_html = ""
+        elif header_mode == "minimal":
+            header_html = (
+                f'<section style="{code_header_style}">'
+                f'<span style="font-size:11px;font-weight:600;letter-spacing:0.06em;color:{lang_color};font-family:\'SF Mono\',Consolas,monospace">{lang_name or "CODE"}</span>'
+                f'</section>'
+            )
+        else:
+            dot_base = "display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px"
+            header_html = (
+                f'<section style="{code_header_style}">'
+                f'<span style="{dot_base};background:#FF5F56"></span>'
+                f'<span style="{dot_base};background:#FFBD2E"></span>'
+                f'<span style="{dot_base};background:#27C93F"></span>'
+                f'{lang_badge}'
+                f'</section>'
+            )
         return (
             f'<section style="{code_block_style}">'
-            f'{mac_header}'
+            f'{header_html}'
             f'<pre style="{pre_style}">{pre_content}</pre>'
             f'</section>'
         )
@@ -1193,12 +1228,22 @@ def inject_inline_styles(html: str, theme: dict, skip_wrapper: bool = False) -> 
         elif tag == "code":
             # 只处理不在 pre 内的 code（pre 内的已经处理过了）
             html = re.sub(r'<code(?!\s+style)>', f'<code style="{s}">', html)
+        elif tag == "h2" and "h2_inner" in style_map:
+            # 支持文颜暖橙等带内层标签 span 的 H2 样式
+            inner_s = style_map["h2_inner"]
+            html = re.sub(
+                r"<h2(?:\s+(?!style)[^>]*)?>(.*?)</h2>",
+                rf'<h2 style="{s}"><span style="{inner_s}">\1</span></h2>',
+                html,
+                flags=re.DOTALL,
+            )
         else:
             html = re.sub(rf"<{tag}(?!\s+style)>", f'<{tag} style="{s}">', html)
             html = re.sub(rf"<{tag}(\s+(?!style)[^>]*)>", f'<{tag} style="{s}"\\1>', html)
 
     # === 5.1 删除线样式 ===
-    html = re.sub(r'<del>', '<del style="text-decoration:line-through;color:#999">', html)
+    del_color = "#8b949e" if _is_dark_color(theme.get("colors", {}).get("background", "#ffffff")) else "#6e7781"
+    html = re.sub(r'<del>', f'<del style="text-decoration:line-through;color:{del_color}">', html)
 
     # === 5.2 标题内的 strong/em 继承标题颜色，不要用强调色 ===
     for htag in ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']:
@@ -1217,7 +1262,10 @@ def inject_inline_styles(html: str, theme: dict, skip_wrapper: bool = False) -> 
             return heading_html
         html = re.sub(rf'<{htag}\s[^>]*>.*?</{htag}>', fix_heading_strong, html, flags=re.DOTALL)
 
-    # === 5.3 表格斑马纹 ===
+    # === 5.3 表格斑马纹（适配深色与浅色主题）===
+    theme_is_dark = _is_dark_color(theme.get("colors", {}).get("background", "#ffffff"))
+    zebra_bg = styles.get("tr_even", {}).get("background") or ("rgba(255,255,255,0.03)" if theme_is_dark else "#f8f9fa")
+
     def add_zebra_stripes(match):
         table_html = match.group(0)
         rows = re.findall(r'<tr>(.*?)</tr>', table_html, re.DOTALL)
@@ -1226,8 +1274,8 @@ def inject_inline_styles(html: str, theme: dict, skip_wrapper: bool = False) -> 
             old = f'<tr>{row_content}</tr>'
             if i == 0:
                 continue  # 表头行跳过（th 已有样式）
-            bg = 'background:#f9f9f9;' if i % 2 == 0 else ''
-            new = f'<tr style="{bg}">{row_content}</tr>'
+            bg = f'background:{zebra_bg};' if i % 2 == 0 else ''
+            new = f'<tr style="{bg}">{row_content}</tr>' if bg else old
             result = result.replace(old, new, 1)
         return result
     html = re.sub(r'<table[^>]*>.*?</table>', add_zebra_stripes, html, flags=re.DOTALL)
@@ -1286,8 +1334,9 @@ def convert_lists_to_sections(html: str, style_map: dict, depth: int = 0) -> str
         main_text = re.sub(r"</?p>", "", main_text).strip()
 
         # 当前项
+        row_s = f"{row_style};{indent}" if (row_style and indent) else f"{row_style}{indent}"
         result = (
-            f'<section style="{row_style}{indent}">'
+            f'<section style="{row_s}">'
             f'<span style="{bullet_s}">{bullet}</span>'
             f'<span style="{text_style}">{main_text}</span>'
             f"</section>"
@@ -1308,7 +1357,7 @@ def convert_lists_to_sections(html: str, style_map: dict, depth: int = 0) -> str
         rows = []
         for item in items:
             rows.append(process_list_item(item, "•", bullet_style))
-        wrap = f'{wrapper_style}{indent}' if indent else wrapper_style
+        wrap = f"{wrapper_style};{indent}" if (wrapper_style and indent) else f"{wrapper_style}{indent}"
         return f'<section style="{wrap}">{"".join(rows)}</section>'
 
     def replace_ol(match):
@@ -1316,7 +1365,7 @@ def convert_lists_to_sections(html: str, style_map: dict, depth: int = 0) -> str
         rows = []
         for idx, item in enumerate(items, 1):
             rows.append(process_list_item(item, str(idx), ol_bullet_style))
-        wrap = f'{wrapper_style}{indent}' if indent else wrapper_style
+        wrap = f"{wrapper_style};{indent}" if (wrapper_style and indent) else f"{wrapper_style}{indent}"
         return f'<section style="{wrap}">{"".join(rows)}</section>'
 
     html = re.sub(r"<ul>.*?</ul>", replace_ul, html, flags=re.DOTALL)
@@ -1364,10 +1413,16 @@ def convert_callouts(html: str, style_map: dict) -> str:
         result = f'<section style="{final_callout_style}">'
         if title_match_inner and title_match_inner.group(1):
             title_text = title_match_inner.group(1)
-            # 类型专属 icon 前缀 + 标题颜色跟随 callout 类型
+            # 类型专属标签前缀 + 标题颜色跟随 callout 类型（无 emoji 图标）
             final_title_style = title_style
             if type_colors is not None:
-                title_text = f'{type_colors["icon"]} {title_text}'
+                badge = (
+                    f'<span style="display:inline-block;font-size:11px;font-weight:700;'
+                    f'letter-spacing:0.06em;padding:1px 6px;border-radius:3px;'
+                    f'background:{type_colors["border"]};color:#ffffff;margin-right:8px;'
+                    f'vertical-align:middle">{type_colors["label"]}</span>'
+                )
+                title_text = f'{badge}{title_text}'
                 final_title_style = re.sub(r'color:[^;]+', f'color:{type_colors["border"]}', final_title_style)
             result += f'<p style="{final_title_style}">{title_text}</p>'
         if content_match:
@@ -1404,8 +1459,8 @@ def generate_preview(article_html: str, footnote_html: str, theme: dict,
 
 
 def convert_image_captions(html: str) -> str:
-    """将图片后紧跟的斜体段落转为图说样式"""
-    caption_style = "text-align:center;font-size:13px;color:#999999;margin-top:-8px;margin-bottom:16px;font-style:normal"
+    """将图片后紧跟的斜体段落转为图说样式（满足 WCAG AA 对比度）"""
+    caption_style = "text-align:center;font-size:13px;color:#5c636e;margin-top:-6px;margin-bottom:18px;font-style:normal;line-height:1.5"
     # 匹配 img wrapper (</section>) 后面紧跟的 <p><em>xxx</em></p>
     html = re.sub(
         r'(</section>\s*)<p[^>]*><em>(.*?)</em></p>',
@@ -1437,61 +1492,55 @@ def truncate_html_preview(html: str, max_p_tags: int = 12) -> str:
 
 
 def _render_single_theme(tid, theme_data, gallery_html, gallery_footnote):
-    """渲染单个主题（用于并行 gallery）"""
-    rendered = inject_inline_styles(gallery_html, theme_data)
+    """渲染单个主题（用于并行 gallery，脚注置于 wrapper 内部保证深色/浅底主题统一）"""
+    combined = gallery_html + ("\n" + gallery_footnote if gallery_footnote else "")
+    rendered = inject_inline_styles(combined, theme_data)
     rendered = convert_image_captions(rendered)
-    if gallery_footnote:
-        fn_rendered = inject_inline_styles(gallery_footnote, theme_data, skip_wrapper=True)
-        rendered += "\n" + fn_rendered
     return tid, rendered
 
 
 def generate_gallery(rendered_map: dict, theme_map: dict,
                      theme_ids: list, title: str, word_count: int,
                      output_dir: Path, recommended: list = None):
-    """生成主题画廊页面（单预览区 + 切换按钮模式）"""
-    if recommended is None:
-        recommended = []
+    """生成主题画廊页面（分类筛选 + 实时预览 + 一键复制）"""
+    if not recommended:
+        recommended = IASI_RECOMMENDED
     template_path = TEMPLATE_DIR / "gallery.html"
     template = template_path.read_text(encoding="utf-8")
 
-    default_theme = theme_ids[0] if theme_ids else ""
+    default_theme = next((t for t in recommended if t in theme_ids), theme_ids[0] if theme_ids else "")
 
-    # 生成 THEME_BUTTONS（带分组标签）
-    GROUPS = [
-        ("深度长文", ["newspaper", "magazine", "ink", "coffee-house"]),
-        ("科技产品", ["bytedance", "github", "sspai", "midnight"]),
-        ("文艺随笔", ["terracotta", "mint-fresh", "sunset-amber", "lavender-dream"]),
-        ("活力动态", ["sports", "bauhaus", "chinese", "wechat-native"]),
-        ("模板布局", ["minimal-gold", "focus-blue", "elegant-green", "bold-blue"]),
-    ]
+    # 生成 THEME_BUTTONS（带分组标签与 data-group 属性，供分类筛选使用）
     buttons_html = ""
-    btn_index = 0
-    for group_name, group_ids in GROUPS:
+    for group_name, group_ids in GALLERY_GROUPS:
         group_tids = [t for t in group_ids if t in theme_ids]
         if not group_tids:
             continue
-        buttons_html += f'<div class="theme-group"><span class="group-label">{group_name}</span><div class="theme-group-buttons">'
+        buttons_html += f'<div class="theme-group" data-group="{group_name}"><div class="group-header"><span class="group-label">{group_name}</span><span class="group-count">{len(group_tids)}</span></div><div class="theme-group-buttons">'
         for tid in group_tids:
             theme = theme_map[tid]
             accent = theme.get("colors", {}).get("accent", "#333")
-            active = " active" if btn_index == 0 else ""
-            is_recommended = " recommended" if tid in recommended else ""
+            bg = theme.get("colors", {}).get("background", "#ffffff")
+            active = " active" if tid == default_theme else ""
+            is_rec = tid in recommended
+            is_recommended = " recommended" if is_rec else ""
             name = theme.get("name", tid)
-            rec_label = '<span class="rec-badge">推荐</span>' if tid in recommended else ""
+            desc = theme.get("description", "").replace('"', "&quot;")
+            rec_label = '<span class="rec-badge">荐</span>' if is_rec else ""
             buttons_html += (
                 f'<button class="theme-btn{active}{is_recommended}" data-theme="{tid}" '
+                f'data-group="{group_name}" data-recommended="{"1" if is_rec else "0"}" '
+                f'data-desc="{desc}" title="{desc}" '
                 f"onclick=\"switchTheme('{tid}')\">"
-                f'<span class="theme-dot" style="background:{accent}"></span>'
-                f'{name}{rec_label}</button>'
+                f'<span class="theme-swatch" style="background:{bg};border-color:{accent}"><span class="theme-dot" style="background:{accent}"></span></span>'
+                f'<span class="theme-label">{name}</span>{rec_label}</button>'
             )
-            btn_index += 1
         buttons_html += '</div></div>\n'
 
     # 生成 THEME_PREVIEWS
     previews_html = ""
-    for i, tid in enumerate(theme_ids):
-        display = "block" if i == 0 else "none"
+    for tid in theme_ids:
+        display = "block" if tid == default_theme else "none"
         previews_html += (
             f'<div class="theme-preview" data-theme="{tid}" '
             f'style="display:{display}">{rendered_map[tid]}</div>\n'
@@ -1501,12 +1550,12 @@ def generate_gallery(rendered_map: dict, theme_map: dict,
         template
         .replace("{{TITLE}}", title)
         .replace("{{WORD_COUNT}}", f"{word_count:,}")
+        .replace("{{THEME_COUNT}}", str(len(theme_ids)))
         .replace("{{THEME_BUTTONS}}", buttons_html)
         .replace("{{THEME_PREVIEWS}}", previews_html)
         .replace("{{DEFAULT_THEME}}", default_theme)
     )
 
-    # 写入选中主题到临时文件（默认第一个）
     output_path = output_dir / "gallery.html"
     output_dir.mkdir(parents=True, exist_ok=True)
     output_path.write_text(gallery_html, encoding="utf-8")
@@ -1693,25 +1742,18 @@ def main():
         print("点击「复制内容到剪贴板 去公众号粘贴」即可复制 HTML。")
         return
 
-    # ── 单主题模式 ──
-    html = inject_inline_styles(html, theme)
-    if footnote_html:
-        footnote_html = inject_inline_styles(footnote_html, theme, skip_wrapper=True)
-
-    html = convert_image_captions(html)
-    if footnote_html:
-        footnote_html = convert_image_captions(footnote_html)
+    # ── 单主题模式（正文与脚注一并置于 wrapper 内，确保深色/浅底背景连贯）──
+    combined_raw = html + ("\n" + footnote_html if footnote_html else "")
+    full_article = inject_inline_styles(combined_raw, theme)
+    full_article = convert_image_captions(full_article)
 
     # 保存纯文章 HTML
-    full_article = html
-    if footnote_html:
-        full_article += "\n" + footnote_html
     article_path = output_dir / "article.html"
     article_path.write_text(full_article, encoding="utf-8")
 
     # 保存预览 HTML
     preview_path = output_dir / "preview.html"
-    generate_preview(html, footnote_html, theme, title, word_count, preview_path)
+    generate_preview(full_article, "", theme, title, word_count, preview_path)
     preview_path = preview_path.resolve()
     preview_url = preview_path.as_uri()
     print(f"\n排版成品: {preview_path}")

@@ -299,7 +299,7 @@ def main():
             print(f"错误: 文件不存在 — {input_path}")
             sys.exit(1)
 
-        theme = args.theme or config.get("settings", {}).get("default_theme", "newspaper")
+        theme = args.theme or config.get("settings", {}).get("default_theme", "wenyan-classic")
         output_base = Path(config.get("output_dir") or str(SKILL_DIR / "output"))
         file_stem = re.sub(r"-(公众号|小红书|微博)$", "", input_path.stem)
         article_dir = output_base / file_stem

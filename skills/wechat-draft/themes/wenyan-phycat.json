@@ -1,0 +1,310 @@
+{
+  "name": "文颜·薄荷猫",
+  "description": "源自文颜 Phycat（物理猫-薄荷），清透薄荷青与清晰多级标题层次，适合技术教程与产品拆解",
+  "source": "wenyan",
+  "iasi_pick": "",
+  "code_header_style": "minimal",
+  "colors": {
+    "primary": "#253133",
+    "accent": "#0f858d",
+    "text_accent": "#0b6f76",
+    "background": "#ffffff",
+    "blockquote_bg": "#f0f9fa",
+    "code_bg": "#f2f9fa",
+    "hr_color": "#cde6e8",
+    "footnote_bg": "#ffffff"
+  },
+  "styles": {
+    "wrapper": {
+      "background_color": "#ffffff",
+      "padding": "18px 16px"
+    },
+    "h1": {
+      "font_size": "22px",
+      "font_weight": "700",
+      "color": "#163538",
+      "line_height": "1.4",
+      "margin_top": "12px",
+      "margin_bottom": "22px"
+    },
+    "h2": {
+      "font_size": "16.5px",
+      "font_weight": "700",
+      "color": "#ffffff",
+      "background": "linear-gradient(90deg, #0f858d 0%, #1ea39a 100%)",
+      "display": "inline-block",
+      "padding": "4px 14px",
+      "border_radius": "4px",
+      "line_height": "1.5",
+      "margin_top": "34px",
+      "margin_bottom": "16px"
+    },
+    "h3": {
+      "font_size": "16px",
+      "font_weight": "700",
+      "color": "#0b6f76",
+      "line_height": "1.5",
+      "padding_left": "10px",
+      "border_left": "4px solid #0f858d",
+      "margin_top": "26px",
+      "margin_bottom": "12px"
+    },
+    "h4": {
+      "font_size": "15.5px",
+      "font_weight": "700",
+      "color": "#253133",
+      "line_height": "1.5",
+      "margin_top": "20px",
+      "margin_bottom": "8px"
+    },
+    "p": {
+      "font_size": "15.5px",
+      "color": "#253133",
+      "line_height": "1.85",
+      "margin_top": "0",
+      "margin_bottom": "20px",
+      "letter_spacing": "0.03em",
+      "text_align": "left"
+    },
+    "blockquote": {
+      "border_left": "3px solid #0f858d",
+      "background": "#f0f9fa",
+      "padding": "14px 18px",
+      "margin_top": "22px",
+      "margin_bottom": "22px",
+      "border_radius": "0",
+      "font_size": "14.5px",
+      "color": "#4f6266",
+      "line_height": "1.8"
+    },
+    "blockquote_p": {
+      "font_size": "14.5px",
+      "color": "#4f6266",
+      "line_height": "1.8",
+      "margin_top": "0",
+      "margin_bottom": "0",
+      "letter_spacing": "0.02em",
+      "background": "transparent"
+    },
+    "strong": {
+      "font_weight": "700",
+      "color": "#0b6f76"
+    },
+    "em": {
+      "font_style": "italic",
+      "color": "#4f6266"
+    },
+    "a": {
+      "color": "#0b6f76",
+      "text_decoration": "none",
+      "border_bottom": "1px solid #0f858d",
+      "padding_bottom": "1px"
+    },
+    "img": {
+      "max_width": "100%",
+      "border_radius": "6px",
+      "display": "block",
+      "margin": "0 auto"
+    },
+    "img_wrapper": {
+      "background": "transparent",
+      "padding": "0",
+      "margin_top": "18px",
+      "margin_bottom": "18px"
+    },
+    "hr": {
+      "margin_top": "32px",
+      "margin_bottom": "32px",
+      "height": "1px",
+      "background": "#cde6e8",
+      "border": "none"
+    },
+    "code": {
+      "background": "#e8f6f7",
+      "padding": "2px 6px",
+      "border_radius": "4px",
+      "font_size": "13.5px",
+      "color": "#0b6f76",
+      "font_family": "'SF Mono', Menlo, Consolas, monospace"
+    },
+    "code_block": {
+      "background": "#f2f9fa",
+      "border": "1px solid #c8e3e6",
+      "border_radius": "8px",
+      "margin_top": "22px",
+      "margin_bottom": "22px",
+      "overflow": "hidden"
+    },
+    "code_header": {
+      "display": "flex",
+      "align_items": "center",
+      "height": "32px",
+      "padding": "0 14px",
+      "background": "#eaf7f8",
+      "border_bottom": "1px solid #c8e3e6"
+    },
+    "pre": {
+      "background": "#f2f9fa",
+      "color": "#24292f",
+      "padding": "16px",
+      "border_radius": "0",
+      "overflow_x": "auto",
+      "margin_top": "0",
+      "margin_bottom": "0",
+      "font_size": "13px",
+      "line_height": "1.65",
+      "white_space": "pre-wrap",
+      "word_wrap": "break-word",
+      "word_break": "break-word"
+    },
+    "pre_code": {
+      "background": "none",
+      "padding": "0",
+      "color": "#24292f",
+      "font_size": "13px",
+      "font_family": "'SF Mono', Menlo, Consolas, monospace"
+    },
+    "table": {
+      "width": "100%",
+      "border_collapse": "collapse",
+      "margin_top": "22px",
+      "margin_bottom": "22px",
+      "font_size": "14px"
+    },
+    "th": {
+      "background": "#eaf7f8",
+      "padding": "10px 12px",
+      "border": "1px solid #c8e3e6",
+      "text_align": "left",
+      "font_weight": "600",
+      "color": "#0b6f76"
+    },
+    "td": {
+      "padding": "10px 12px",
+      "border": "1px solid #c8e3e6",
+      "color": "#253133",
+      "line_height": "1.6"
+    },
+    "tr_even": {
+      "background": "#f0f9fa"
+    },
+    "list_wrapper": {
+      "margin_top": "14px",
+      "margin_bottom": "20px"
+    },
+    "list_item_row": {
+      "display": "flex",
+      "margin_bottom": "10px",
+      "align_items": "flex-start"
+    },
+    "list_item_bullet": {
+      "color": "#0f858d",
+      "margin_right": "10px",
+      "font_weight": "700",
+      "line_height": "1.85",
+      "flex_shrink": "0"
+    },
+    "ol_item_bullet": {
+      "display": "inline-flex",
+      "align_items": "center",
+      "justify_content": "center",
+      "width": "21px",
+      "height": "21px",
+      "min_width": "21px",
+      "background": "#e8f6f7",
+      "color": "#0b6f76",
+      "border_radius": "50%",
+      "font_size": "12px",
+      "font_weight": "700",
+      "margin_right": "10px",
+      "margin_top": "4px",
+      "flex_shrink": "0"
+    },
+    "list_item_text": {
+      "font_size": "15.5px",
+      "color": "#253133",
+      "line_height": "1.85",
+      "letter_spacing": "0.03em"
+    },
+    "footnote_section": {
+      "margin_top": "34px",
+      "padding_top": "16px",
+      "border_top": "1px solid #c8e3e6"
+    },
+    "footnote_title": {
+      "font_size": "13px",
+      "font_weight": "700",
+      "color": "#4f6266",
+      "letter_spacing": "0.06em",
+      "margin_top": "0",
+      "margin_bottom": "10px"
+    },
+    "footnote_item": {
+      "font_size": "12.5px",
+      "color": "#4f6266",
+      "margin_top": "0",
+      "margin_bottom": "6px",
+      "line_height": "1.65",
+      "word_break": "break-all"
+    },
+    "footnote_sup": {
+      "font_size": "11px",
+      "color": "#0b6f76",
+      "font_weight": "600",
+      "vertical_align": "super",
+      "margin_left": "2px"
+    },
+    "callout": {
+      "background": "#f0f9fa",
+      "border": "1px solid #c8e3e6",
+      "border_radius": "8px",
+      "padding": "14px 16px",
+      "margin_top": "20px",
+      "margin_bottom": "20px"
+    },
+    "callout_title": {
+      "font_size": "14.5px",
+      "font_weight": "700",
+      "color": "#0b6f76",
+      "margin_top": "0",
+      "margin_bottom": "6px"
+    },
+    "callout_content": {
+      "font_size": "14.5px",
+      "color": "#253133",
+      "line_height": "1.75",
+      "margin_top": "0",
+      "margin_bottom": "0"
+    }
+  },
+  "dark_mode": {
+    "wrapper": {
+      "bgcolor": "#14161a"
+    },
+    "p": {
+      "color": "#d4d8e0"
+    },
+    "h1": {
+      "color": "#f0f3f8"
+    },
+    "h2": {
+      "color": "#eef2f8"
+    },
+    "h3": {
+      "color": "#e2e7f0"
+    },
+    "blockquote": {
+      "bgcolor": "#1d2129",
+      "color": "#b4bcc8"
+    },
+    "blockquote_p": {
+      "color": "#b4bcc8"
+    },
+    "footnote_item": {
+      "color": "#9aa3b2"
+    },
+    "footnote_title": {
+      "color": "#9aa3b2"
+    }
+  }
+}

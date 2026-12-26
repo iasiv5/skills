@@ -9,8 +9,8 @@
     },
     {
       "id": 2,
-      "prompt": "排版这篇文章，用 terracotta 主题",
-      "expected_output": "只运行 format.py --input --theme terracotta，生成预览。不触发推送流程。如果检测到文章缺少格式标记，先做结构化预处理。",
+      "prompt": "排版这篇文章，用 wenyan-classic 主题",
+      "expected_output": "只运行 format.py --input --theme wenyan-classic，生成预览。不触发推送流程。如果检测到文章缺少格式标记，先做结构化预处理。",
       "files": []
     },
     {

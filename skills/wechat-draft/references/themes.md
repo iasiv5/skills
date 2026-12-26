@@ -1,58 +1,39 @@
-# 可用主题（30 个）
+# 可用主题（12 套精选）
 
-## 独立风格（9 个）
+默认主题：**`wenyan-classic`**（文颜·经典）。全部 12 套主题均按移动端（375–430px）阅读体验与 WCAG AA 对比度调校，正文采用纯内联样式强兼容微信公众号编辑器。
 
-| 主题 | 命令值 | 风格 |
-|------|--------|------|
-| 赤陶 | terracotta | 暖橙色，左边框渐变 |
-| 字节蓝 | bytedance | 蓝青渐变，科技现代 |
-| 中国风 | chinese | 朱砂红，古典雅致 |
-| 报纸 | newspaper | 纽约时报风，严肃深度 |
-| GitHub | github | 开发者风，浅色代码块 |
-| 少数派 | sspai | 中文科技媒体红 |
-| 包豪斯 | bauhaus | 红蓝黄三原色 |
-| 墨韵 | ink | 纯黑水墨，极简留白 |
-| 暗夜 | midnight | 深色底+霓虹色 |
+## iasi.AI 推荐组合
 
-## 精选风格（7 个）
+| 场景 | 首推主题 | 特点 |
+|------|----------|------|
+| 纯文字流长聊（无 H2 小标题） | `wenyan-classic`（默认）, `ink`, `magazine`, `newspaper` | 柔墨正文、高呼吸感段间距与克制加粗，纯对话体读着像纸质专栏 |
+| AI / 一线工程技术长文 | `wenyan-lapis`, `wenyan-pie`, `github` | 清晰多级标题、深/浅自适应单遍词法高亮代码块、高对比脚注 |
+| 方法论 / 复盘 / 随笔 | `wenyan-orangeheart`, `wenyan-maize`, `wenyan-phycat`, `wenyan-purple` | 温润纸感与克制色板，适合教程拆解、复盘与深度观察 |
+| 夜间深度阅读 / 深色风格 | `midnight` | 独立构图深石板靛蓝底色，专为暗面补偿行距与字距 |
+
+## 文颜精选（7 套，源自 `@wenyan-md/core`）
 
 | 主题 | 命令值 | 风格 |
 |------|--------|------|
-| 运动 | sports | 渐变色带，活力动感 |
-| 薄荷 | mint-fresh | 薄荷绿，清爽健康 |
-| 日落 | sunset-amber | 琥珀暖调 |
-| 薰衣草 | lavender-dream | 紫色梦幻 |
-| 咖啡 | coffee-house | 棕色暖调 |
-| 微信原生 | wechat-native | 微信绿 |
-| 杂志 | magazine | 超大留白，品质长文 |
+| 文颜·经典（默认） | `wenyan-classic` | 极简克制长文版式，高呼吸感段落节奏（默认主题，纯文字流首推） |
+| 文颜·青金石 | `wenyan-lapis` | 冷静青金石蓝 + 实色 H2 胶囊 + 深色代码块（技术长文首推） |
+| 文颜·少数派 | `wenyan-pie` | 凌厉编辑红左竖线 H2 + 下划线强调，适合行业锐评 |
+| 文颜·暖橙 | `wenyan-orangeheart` | 暖珊瑚橙标签式 H2 + 温润底色，适合方法论与复盘 |
+| 文颜·薄荷猫 | `wenyan-phycat` | 清透薄荷青 + 胶囊 H2 + 左竖线 H3，层次分明 |
+| 文颜·玉米暖黄 | `wenyan-maize` | 温润象牙底 + 克制琥珀金点缀，护眼耐读 |
+| 文颜·暮紫 | `wenyan-purple` | 沉静暮紫 + 青碧链接双色系统，适合模型评测与观察 |
 
-## 模板系列（14 个）
+## 深度长文（3 套）
 
-四种布局（简约 minimal / 聚焦 focus / 精致 elegant / 醒目 bold）× 多种配色（blue / green / gold / navy / red / gray）。
+| 主题 | 命令值 | 风格 |
+|------|--------|------|
+| 墨韵 | `ink` | 纯墨水墨极简，无多余装饰，适合纯文字专栏 |
+| 报纸 | `newspaper` | 纽约时报风蓝灰，居中双线 H2，严肃评论与行业分析 |
+| 杂志 | `magazine` | 宽裕留白与杂志级呼吸感，品质长文 |
 
-| 布局 | 配色 | 命令值 |
-|------|------|--------|
-| 简约 | 蓝 | minimal-blue |
-| 简约 | 金 | minimal-gold |
-| 简约 | 灰 | minimal-gray |
-| 简约 | 海军蓝 | minimal-navy |
-| 简约 | 红 | minimal-red |
-| 聚焦 | 蓝 | focus-blue |
-| 聚焦 | 金 | focus-gold |
-| 聚焦 | 红 | focus-red |
-| 精致 | 蓝 | elegant-blue |
-| 精致 | 绿 | elegant-green |
-| 精致 | 海军蓝 | elegant-navy |
-| 醒目 | 蓝 | bold-blue |
-| 醒目 | 绿 | bold-green |
-| 醒目 | 海军蓝 | bold-navy |
+## 科技工程（2 套）
 
-## 内容类型推荐
-
-| 内容类型 | 推荐主题 |
-|----------|----------|
-| 深度长文/分析 | newspaper, magazine, ink |
-| 科技产品/AI | bytedance, github, sspai |
-| 访谈/对话 | terracotta, coffee-house, mint-fresh |
-| 教程/指南 | github, sspai, bytedance |
-| 文艺/随笔 | terracotta, sunset-amber, lavender-dream |
+| 主题 | 命令值 | 风格 |
+|------|--------|------|
+| GitHub | `github` | 开发者文档风，浅灰代码块与清晰表格 |
+| 暗夜 | `midnight` | 深石板靛蓝真暗色主题，夜间阅读舒适 |

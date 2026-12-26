@@ -3,533 +3,545 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{{TITLE}} - 主题选择</title>
+<title>{{TITLE}} · 主题画廊</title>
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body {
-    font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-    background: #f5f5f7;
-    min-height: 100vh;
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --surface-2: #f8f9fb;
+  --border: #e4e6eb;
+  --ink: #18181b;
+  --muted: #5c636e;
+  --wechat: #07c160;
+  --wechat-hover: #06ad56;
+  --rec-bg: #eef7f1;
+  --rec-ink: #0f7645;
 }
+html { color-scheme: light; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: rgba(7, 193, 96, 0.16); color: var(--ink); }
 
-/* ── Toolbar ── */
+/* Top Bar */
 .toolbar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    background: rgba(255,255,255,0.92);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border-bottom: 1px solid #e0e0e0;
-    padding: 14px 24px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    z-index: 200;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  height: 56px;
+  padding: 0 24px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 .toolbar-left {
-    display: flex;
-    align-items: center;
-    gap: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
 .toolbar-title {
-    font-size: 15px;
-    font-weight: 600;
-    color: #1d1d1f;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 340px;
 }
 .toolbar-meta {
-    font-size: 13px;
-    color: #86868b;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.toolbar-hint {
-    font-size: 13px;
-    color: #07c160;
-    font-weight: 500;
-    text-align: right;
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.seg-group {
+  display: inline-flex;
+  align-items: center;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.seg-btn:hover { color: var(--ink); }
+.seg-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  background: var(--wechat);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+  white-space: nowrap;
+}
+.copy-btn:hover { background: var(--wechat-hover); }
+.copy-btn:active { transform: translateY(1px); }
+.copy-btn.copied { background: #16a34a; }
+.copy-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+button:focus-visible { outline: 2px solid var(--wechat); outline-offset: 2px; }
+
+/* Workspace */
+.workspace {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 20px 24px 48px;
+  display: flex;
+  align-items: flex-start;
+  gap: 28px;
 }
 
-/* ── Main Container ── */
-.main-container {
-    max-width: 1100px;
-    margin: 80px auto 40px;
-    padding: 0 24px;
-    display: flex;
-    flex-direction: row;
-    align-items: flex-start;
-    gap: 32px;
-}
-
-/* ── Sidebar (left panel) ── */
+/* Left Theme Selector Rail */
 .sidebar {
-    width: 360px;
-    flex-shrink: 0;
-    position: sticky;
-    top: 80px;
-    max-height: calc(100vh - 100px);
-    overflow-y: auto;
-    padding: 16px;
-    background: #fff;
-    border-radius: 14px;
-    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  width: 396px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 76px;
+  max-height: calc(100vh - 96px);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
 }
-
-/* ── Preview Panel (right panel) ── */
-.preview-panel {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 20px;
+.filter-bar {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
-
-/* ── Theme Buttons ── */
-.theme-buttons {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+.filter-pill {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
-.theme-group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+.filter-pill:hover { color: var(--ink); border-color: #c8ccd4; }
+.filter-pill.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+.theme-list-scroll {
+  padding: 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.theme-group { display: flex; flex-direction: column; gap: 8px; }
+.theme-group.hidden { display: none; }
+.group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #f0f1f4;
 }
 .group-label {
-    font-size: 11px;
-    color: #86868b;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    padding-bottom: 4px;
-    border-bottom: 1px solid #f0f0f0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+}
+.group-count {
+  font-size: 11px;
+  color: #8b929e;
+  font-variant-numeric: tabular-nums;
 }
 .theme-group-buttons {
-    display: flex;
-    flex-wrap: nowrap;
-    gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
 }
 .theme-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 8px;
-    background: #fff;
-    border: 1.5px solid #e8e8e8;
-    border-radius: 14px;
-    font-size: 11px;
-    font-weight: 500;
-    color: #333;
-    cursor: pointer;
-    transition: all 0.15s;
-    font-family: inherit;
-    white-space: nowrap;
-    flex: 1;
-    justify-content: center;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
 }
-.theme-btn:hover {
-    border-color: #bbb;
-    background: #fafafa;
-}
+.theme-btn:hover { border-color: #bfc5cf; background: var(--surface-2); }
 .theme-btn.active {
-    border-color: #07c160;
-    background: rgba(7,193,96,0.06);
-    color: #07c160;
+  border-color: var(--wechat);
+  background: rgba(7, 193, 96, 0.06);
+  color: #0b6e39;
+  font-weight: 600;
 }
-.theme-btn.recommended {
-    position: relative;
-}
-.theme-btn.recommended .rec-badge {
-    position: absolute;
-    top: -7px;
-    right: -5px;
-    background: #ff9500;
-    color: #fff;
-    font-size: 9px;
-    line-height: 1;
-    padding: 2px 4px;
-    border-radius: 5px;
-    font-weight: 600;
-    pointer-events: none;
+.theme-btn.hidden { display: none; }
+.theme-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 .theme-dot {
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.theme-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rec-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--rec-bg);
+  color: var(--rec-ink);
+  flex-shrink: 0;
 }
 
-/* ── Phone Frame Preview ── */
+/* Right Preview Stage */
+.preview-panel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.active-theme-bar {
+  width: 100%;
+  max-width: 430px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.active-theme-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.active-theme-id {
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.active-theme-desc {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
 .phone-frame {
-    width: 100%;
-    max-width: 415px;
-    background: #fff;
-    border-radius: 16px;
-    box-shadow: 0 8px 40px rgba(0,0,0,0.12);
-    overflow: hidden;
+  width: 390px;
+  max-width: 100%;
+  background: var(--surface);
+  border-radius: 20px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+  transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.phone-header {
-    background: #ededed;
-    padding: 12px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 13px;
-    color: #999;
-    border-bottom: 1px solid #e0e0e0;
+.phone-chrome {
+  height: 42px;
+  background: #f7f7f8;
+  border-bottom: 1px solid #e7e7ea;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
 }
+.chrome-brand { font-weight: 600; color: var(--ink); }
 .preview-scroll {
-    max-height: calc(100vh - 220px);
-    overflow-y: auto;
-    padding: 20px;
+  max-height: calc(100vh - 210px);
+  overflow-y: auto;
 }
 .theme-preview {
-    font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
 }
 
-/* ── Color Variants (placeholder) ── */
-.color-hint {
-    font-size: 13px;
-    color: #999;
-    text-align: center;
+.kbd-hint {
+  font-size: 12px;
+  color: var(--muted);
 }
 
-/* ── Action Button ── */
-.action-btn {
-    width: 100%;
-    max-width: 415px;
-    padding: 14px 0;
-    background: #07c160;
-    color: #fff;
-    border: none;
-    border-radius: 10px;
-    font-size: 16px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-    letter-spacing: 0.5px;
-    font-family: inherit;
+@media (max-width: 920px) {
+  .workspace { flex-direction: column; align-items: center; padding: 14px 12px 36px; }
+  .sidebar { width: 100%; max-width: 560px; position: static; max-height: 360px; }
+  .width-group { display: none; }
 }
-.action-btn:hover { background: #06ae56; }
-.action-btn:active { transform: scale(0.99); }
-.action-btn.copied {
-    background: #34c759;
-}
-
-/* ── Font Size Selector ── */
-.font-size-selector {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
-    margin-bottom: 20px;
-    padding: 8px 0;
-    border-bottom: 1px solid #f0f0f0;
-}
-.fs-label {
-    font-size: 13px;
-    color: #999;
-}
-.fs-btn {
-    padding: 4px 12px;
-    border: 1px solid #ddd;
-    border-radius: 16px;
-    background: #fff;
-    font-size: 13px;
-    color: #666;
-    cursor: pointer;
-    transition: all 0.2s;
-    font-family: inherit;
-}
-.fs-btn:hover {
-    border-color: #07C160;
-    color: #07C160;
-}
-.fs-btn.active {
-    background: #07C160;
-    border-color: #07C160;
-    color: #fff;
-}
-
-/* ── Responsive ── */
-@media (max-width: 860px) {
-    .main-container {
-        flex-direction: column;
-        align-items: center;
-        max-width: 700px;
-    }
-    .sidebar {
-        width: 100%;
-        max-width: 600px;
-        position: static;
-        max-height: none;
-        overflow-y: visible;
-    }
-    .font-size-selector {
-        justify-content: center;
-        border-bottom: none;
-    }
-    .theme-buttons {
-        flex-direction: row;
-        flex-wrap: wrap;
-        gap: 8px;
-    }
-    .theme-group {
-        flex-direction: row;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px;
-    }
-    .group-label {
-        border-bottom: none;
-        padding-bottom: 0;
-        min-width: 60px;
-    }
-}
-
 @media (max-width: 600px) {
-    .toolbar { padding: 10px 14px; }
-    .toolbar-hint {
-        font-size: 12px;
-        max-width: 180px;
-        line-height: 1.4;
-    }
-    .main-container {
-        margin-top: 68px;
-        padding: 0 12px;
-    }
-    .sidebar {
-        padding: 12px;
-        border-radius: 0;
-        box-shadow: none;
-        background: transparent;
-    }
-    .theme-buttons {
-        flex-direction: column;
-    }
-    .theme-group {
-        flex-direction: column;
-    }
-    .theme-group-buttons {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        width: 100%;
-    }
-    .theme-btn {
-        justify-content: center;
-    }
-    .phone-frame {
-        border-radius: 0;
-        box-shadow: none;
-    }
-    .preview-scroll {
-        max-height: calc(100vh - 200px);
-    }
+  .toolbar { padding: 8px 12px; height: auto; flex-wrap: wrap; }
+  .toolbar-title { max-width: 180px; }
+  .phone-frame { width: 100% !important; border-radius: 12px; }
 }
 </style>
 </head>
 <body>
 
-<!-- ── Toolbar ── -->
-<div class="toolbar">
-    <div class="toolbar-left">
-        <span class="toolbar-title">{{TITLE}}</span>
-        <span class="toolbar-meta">{{WORD_COUNT}} 字</span>
+<header class="toolbar">
+  <div class="toolbar-left">
+    <span class="toolbar-title" title="{{TITLE}}">{{TITLE}}</span>
+    <span class="toolbar-meta">{{WORD_COUNT}} 字 · {{THEME_COUNT}} 套主题</span>
+  </div>
+  <div class="toolbar-right">
+    <div class="seg-group width-group" role="group" aria-label="视口宽度">
+      <button class="seg-btn" data-width="375" onclick="switchWidth(375)">375</button>
+      <button class="seg-btn active" data-width="390" onclick="switchWidth(390)">390</button>
+      <button class="seg-btn" data-width="430" onclick="switchWidth(430)">430</button>
     </div>
-    <span class="toolbar-hint" id="toolbarHint">切换主题会自动保存，复制后去公众号粘贴</span>
-</div>
+    <div class="seg-group" role="group" aria-label="正文字号">
+      <button class="seg-btn" data-size="15" onclick="switchFontSize(15)">15px</button>
+      <button class="seg-btn active" data-size="15.5" onclick="switchFontSize(15.5)">15.5</button>
+      <button class="seg-btn" data-size="16" onclick="switchFontSize(16)">16px</button>
+    </div>
+    <button class="copy-btn" id="copyBtn" onclick="copyCurrentTheme()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      <span id="copyText">复制当前主题</span>
+    </button>
+  </div>
+</header>
 
-<!-- ── Main Content ── -->
-<div class="main-container">
-
-    <!-- Sidebar: Theme Selection -->
-    <div class="sidebar">
-
-        <!-- Font Size Selector -->
-        <div class="font-size-selector">
-            <span class="fs-label">字号</span>
-            <button class="fs-btn" data-size="15" onclick="switchFontSize(15)">15px</button>
-            <button class="fs-btn active" data-size="16" onclick="switchFontSize(16)">16px</button>
-        </div>
-
-        <!-- Theme Buttons -->
-        <div class="theme-buttons">
+<main class="workspace">
+  <aside class="sidebar">
+    <div class="filter-bar" role="tablist" aria-label="主题分类筛选">
+      <button class="filter-pill active" data-filter="all" onclick="filterThemes('all')">全部 (12)</button>
+      <button class="filter-pill" data-filter="recommended" onclick="filterThemes('recommended')">iasi.AI 推荐</button>
+      <button class="filter-pill" data-filter="文颜精选" onclick="filterThemes('文颜精选')">文颜精选</button>
+      <button class="filter-pill" data-filter="深度长文" onclick="filterThemes('深度长文')">深度长文</button>
+      <button class="filter-pill" data-filter="科技工程" onclick="filterThemes('科技工程')">科技工程</button>
+    </div>
+    <div class="theme-list-scroll" id="themeList">
 {{THEME_BUTTONS}}
-        </div>
+    </div>
+  </aside>
 
+  <section class="preview-panel">
+    <div class="active-theme-bar">
+      <div class="active-theme-head">
+        <span id="activeThemeName">-</span>
+        <span class="active-theme-id" id="activeThemeId">-</span>
+      </div>
+      <div class="active-theme-desc" id="activeThemeDesc"></div>
     </div>
 
-    <!-- Preview Panel -->
-    <div class="preview-panel">
-
-        <!-- Phone Frame Preview -->
-        <div class="phone-frame">
-            <div class="phone-header">微信公众号预览</div>
-            <div class="preview-scroll" id="previewScroll">
+    <div class="phone-frame" id="phoneFrame">
+      <div class="phone-chrome">
+        <span class="chrome-brand">公众号阅读预览</span>
+        <span id="widthLabel">390 px</span>
+      </div>
+      <div class="preview-scroll" id="previewScroll">
 {{THEME_PREVIEWS}}
-            </div>
-        </div>
-
-        <!-- Action Buttons -->
-        <button class="action-btn" id="copyBtn" onclick="applyTheme()">复制内容到剪贴板 去公众号粘贴</button>
-
+      </div>
     </div>
 
-</div>
+    <div class="kbd-hint">快捷键：← / → 切换主题</div>
+  </section>
+</main>
 
 <script>
-var selectedTheme = '{{DEFAULT_THEME}}';
+var currentTheme = '{{DEFAULT_THEME}}';
 
-function setToolbarHint(message, isError) {
-    var hint = document.getElementById('toolbarHint');
-    if (!hint) return;
-    hint.textContent = message;
-    hint.style.color = isError ? '#d93025' : '#07c160';
+function switchTheme(tid) {
+  var preview = document.querySelector('.theme-preview[data-theme="' + tid + '"]');
+  if (!preview) return;
+  currentTheme = tid;
+  document.querySelectorAll('.theme-preview').forEach(function(el) {
+    el.style.display = el.dataset.theme === tid ? 'block' : 'none';
+  });
+  var activeBtn = null;
+  document.querySelectorAll('.theme-btn').forEach(function(btn) {
+    var on = btn.dataset.theme === tid;
+    btn.classList.toggle('active', on);
+    if (on) activeBtn = btn;
+  });
+  if (activeBtn) {
+    document.getElementById('activeThemeName').textContent = activeBtn.querySelector('.theme-label').textContent;
+    document.getElementById('activeThemeId').textContent = '--theme ' + tid;
+    document.getElementById('activeThemeDesc').textContent = activeBtn.dataset.desc || '';
+  }
+  localStorage.setItem('wechat-gallery-theme', tid);
 }
 
-function saveSelectedTheme(themeId) {
-    try {
-        localStorage.setItem('wechat-format-theme', themeId);
-    } catch (e) {
-        setToolbarHint('当前主题已切换，但浏览器未能记住这次选择', true);
-        return;
-    }
-    setToolbarHint('已在当前浏览器记住这个主题，复制后去公众号粘贴', false);
+function filterThemes(mode) {
+  document.querySelectorAll('.filter-pill').forEach(function(p) {
+    p.classList.toggle('active', p.dataset.filter === mode);
+  });
+  document.querySelectorAll('.theme-group').forEach(function(group) {
+    var groupName = group.dataset.group;
+    var visibleCount = 0;
+    group.querySelectorAll('.theme-btn').forEach(function(btn) {
+      var show = false;
+      if (mode === 'all') show = true;
+      else if (mode === 'recommended') show = btn.dataset.recommended === '1';
+      else show = groupName === mode;
+      btn.classList.toggle('hidden', !show);
+      if (show) visibleCount++;
+    });
+    group.classList.toggle('hidden', visibleCount === 0);
+  });
 }
 
-function switchTheme(themeId) {
-    // Hide all previews
-    var previews = document.querySelectorAll('.theme-preview');
-    for (var i = 0; i < previews.length; i++) {
-        previews[i].style.display = 'none';
-    }
-    // Show target
-    var target = document.querySelector('.theme-preview[data-theme="' + themeId + '"]');
-    if (target) {
-        target.style.display = 'block';
-    }
-    // Update button active states
-    var btns = document.querySelectorAll('.theme-btn');
-    for (var i = 0; i < btns.length; i++) {
-        if (btns[i].getAttribute('data-theme') === themeId) {
-            btns[i].classList.add('active');
-        } else {
-            btns[i].classList.remove('active');
-        }
-    }
-    // Update selected theme and persist locally for the user's next Claude turn
-    selectedTheme = themeId;
-    saveSelectedTheme(themeId);
-    // Scroll preview to top
-    document.getElementById('previewScroll').scrollTop = 0;
-}
-
-function copyCurrentPreview() {
-    var target = document.querySelector('.theme-preview[data-theme="' + selectedTheme + '"]');
-    if (!target) return false;
-
-    // Temporarily make it selectable
-    var range = document.createRange();
-    range.selectNodeContents(target);
-    var sel = window.getSelection();
-    sel.removeAllRanges();
-    sel.addRange(range);
-
-    var success = false;
-    try {
-        success = document.execCommand('copy');
-    } catch(e) {}
-
-    sel.removeAllRanges();
-
-    if (!success) {
-        // Fallback: Clipboard API
-        var html = target.innerHTML;
-        var blob = new Blob([html], { type: 'text/html' });
-        var item = new ClipboardItem({ 'text/html': blob });
-        navigator.clipboard.write([item]).then(function() {
-            showCopied();
-        }).catch(function() {
-            alert('复制失败，请手动选中文章内容复制');
-        });
-        return;
-    }
-
-    showCopied();
-}
-
-function applyTheme() {
-    copyCurrentPreview();
-}
-
-function showCopied() {
-    var btn = document.getElementById('copyBtn');
-    var themeName = '';
-    var activeBtn = document.querySelector('.theme-btn.active');
-    if (activeBtn) {
-        themeName = activeBtn.textContent.replace('推荐', '').trim();
-    }
-    btn.textContent = '已复制「' + themeName + '」到剪贴板 ✓';
-    btn.classList.add('copied');
-    setTimeout(function() {
-        btn.textContent = '复制内容到剪贴板 去公众号粘贴';
-        btn.classList.remove('copied');
-    }, 3000);
+function switchWidth(w) {
+  document.getElementById('phoneFrame').style.width = w + 'px';
+  document.getElementById('widthLabel').textContent = w + ' px';
+  document.querySelectorAll('[data-width]').forEach(function(btn) {
+    btn.classList.toggle('active', parseInt(btn.dataset.width, 10) === w);
+  });
+  localStorage.setItem('wechat-format-width', String(w));
 }
 
 function switchFontSize(size) {
-    // 更新按钮状态
-    document.querySelectorAll('.fs-btn').forEach(function(btn) {
-        if (parseInt(btn.dataset.size) === size) {
-            btn.classList.add('active');
-        } else {
-            btn.classList.remove('active');
-        }
+  document.querySelectorAll('[data-size]').forEach(function(btn) {
+    btn.classList.toggle('active', parseFloat(btn.dataset.size) === size);
+  });
+  document.querySelectorAll('.theme-preview').forEach(function(container) {
+    container.querySelectorAll('p').forEach(function(p) {
+      var cur = parseFloat(window.getComputedStyle(p).fontSize);
+      if (cur >= 14.5 && cur <= 16.5) {
+        p.style.fontSize = size + 'px';
+        p.style.lineHeight = size >= 16 ? '1.8' : '1.85';
+      }
     });
-
-    // 找到所有预览区，修改 p 标签的 font-size
-    document.querySelectorAll('.theme-preview').forEach(function(preview) {
-        preview.querySelectorAll('p').forEach(function(p) {
-            var currentSize = parseInt(window.getComputedStyle(p).fontSize);
-            if (currentSize >= 14 && currentSize <= 16) {
-                p.style.fontSize = size + 'px';
-                p.style.lineHeight = size === 16 ? '1.75' : '1.8';
-            }
-        });
-        // 修改列表项文字
-        preview.querySelectorAll('[style*="font-size:16px"]').forEach(function(el) {
-            if (el.tagName === 'SPAN' || el.tagName === 'SECTION') {
-                el.style.fontSize = size + 'px';
-            }
-        });
+    container.querySelectorAll('span[style*="font-size:15"]').forEach(function(el) {
+      el.style.fontSize = size + 'px';
     });
-
-    // 保存选择到 localStorage
-    localStorage.setItem('wechat-format-fontsize', size);
+  });
+  localStorage.setItem('wechat-format-fontsize', String(size));
 }
 
-// 页面加载时恢复上次选择
-document.addEventListener('DOMContentLoaded', function() {
-    var saved = localStorage.getItem('wechat-format-fontsize');
-    if (saved && saved !== '15') {
-        switchFontSize(parseInt(saved));
-    }
+function setCopiedState() {
+  var btn = document.getElementById('copyBtn');
+  var label = document.getElementById('copyText');
+  btn.classList.add('copied');
+  label.textContent = '已复制富文本';
+  setTimeout(function() {
+    btn.classList.remove('copied');
+    label.textContent = '复制当前主题';
+  }, 2200);
+}
 
-    var savedTheme = null;
-    try {
-        savedTheme = localStorage.getItem('wechat-format-theme');
-    } catch (e) {}
+function copyCurrentTheme() {
+  var el = document.querySelector('.theme-preview[data-theme="' + currentTheme + '"]');
+  if (!el) return;
+  if (navigator.clipboard && window.ClipboardItem) {
+    var blob = new Blob([el.innerHTML], { type: 'text/html' });
+    var textBlob = new Blob([el.innerText || ''], { type: 'text/plain' });
+    navigator.clipboard.write([new ClipboardItem({ 'text/html': blob, 'text/plain': textBlob })])
+      .then(setCopiedState)
+      .catch(function() { fallbackCopy(el); });
+    return;
+  }
+  fallbackCopy(el);
+}
 
-    if (savedTheme && document.querySelector('.theme-btn[data-theme="' + savedTheme + '"]')) {
-        switchTheme(savedTheme);
-    } else {
-        setToolbarHint('会在当前浏览器记住你上次选过的主题，复制后去公众号粘贴', false);
-    }
+function fallbackCopy(el) {
+  var range = document.createRange();
+  range.selectNodeContents(el);
+  var sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+  try {
+    document.execCommand('copy');
+    setCopiedState();
+  } catch (e) {
+    alert('复制失败，请手动选中正文复制');
+  }
+  sel.removeAllRanges();
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  var visibleBtns = Array.from(document.querySelectorAll('.theme-btn:not(.hidden)'));
+  if (!visibleBtns.length) return;
+  var idx = visibleBtns.findIndex(function(b) { return b.dataset.theme === currentTheme; });
+  var next = e.key === 'ArrowRight'
+    ? (idx + 1) % visibleBtns.length
+    : (idx - 1 + visibleBtns.length) % visibleBtns.length;
+  switchTheme(visibleBtns[next].dataset.theme);
+  visibleBtns[next].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 });
 
-// ESC does nothing special here (no overlay)
+document.addEventListener('DOMContentLoaded', function() {
+  var saved = localStorage.getItem('wechat-gallery-theme');
+  if (saved && document.querySelector('.theme-preview[data-theme="' + saved + '"]')) {
+    switchTheme(saved);
+  } else {
+    switchTheme(currentTheme);
+  }
+  var savedW = localStorage.getItem('wechat-format-width');
+  if (savedW) switchWidth(parseInt(savedW, 10));
+  var savedS = localStorage.getItem('wechat-format-fontsize');
+  if (savedS && savedS !== '15.5') switchFontSize(parseFloat(savedS));
+});
 </script>
 </body>
 </html>

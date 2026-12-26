@@ -2,81 +2,83 @@
   "name": "杂志",
   "description": "Apple 蓝紫渐变 #007AFF/#5856D6，圆角渐变标签，现代杂志风格，适合产品评测、科技资讯",
   "colors": {
-    "primary": "#1d1d1f",
+    "primary": "#333333",
     "accent": "#007AFF",
     "background": "#ffffff",
     "blockquote_bg": "rgba(0,0,0,0.02)",
     "code_bg": "#fbfbfd",
     "hr_color": "#007AFF",
-    "footnote_bg": "#ffffff"
+    "footnote_bg": "#ffffff",
+    "text_accent": "#006fe8"
   },
   "styles": {
     "wrapper": {
       "background_color": "#ffffff",
-      "padding": "16px"
+      "padding": "18px 16px"
     },
     "h1": {
-      "font_size": "22px",
+      "font_size": "23px",
       "font_weight": "700",
       "color": "#ffffff",
       "text_align": "center",
       "letter_spacing": "0.1em",
-      "line_height": "1.2",
+      "line_height": "1.4",
       "background": "linear-gradient(135deg, #007AFF 0%, #5856D6 50%, #FF2D55 100%)",
       "border_radius": "12px",
       "padding": "12px 24px",
       "box_shadow": "0 4px 15px rgba(0,122,255,0.2)",
-      "margin_top": "22px",
-      "margin_bottom": "16px"
+      "margin_top": "12px",
+      "margin_bottom": "22px"
     },
     "h2": {
-      "font_size": "20px",
+      "font_size": "19px",
       "font_weight": "600",
       "color": "#1d1d1f",
-      "line_height": "1.4",
+      "line_height": "1.45",
       "padding": "6px 0 8px 12px",
       "border_left": "3px solid #007AFF",
       "border_image": "linear-gradient(to bottom, #007AFF, #5856D6) 1",
-      "margin_top": "28px",
+      "margin_top": "34px",
       "margin_bottom": "16px"
     },
     "h3": {
-      "font_size": "18px",
+      "font_size": "16px",
       "font_weight": "600",
       "color": "#1d1d1f",
-      "line_height": "1.4",
+      "line_height": "1.5",
       "padding": "5px 0 6px 10px",
       "border_left": "3px solid #5856D6",
       "border_image": "linear-gradient(to bottom, #34c759, #5856D6) 1",
-      "margin_top": "24px",
+      "margin_top": "26px",
       "margin_bottom": "12px"
     },
     "p": {
       "font_size": "16px",
       "color": "#333333",
-      "line_height": "1.8",
+      "line_height": "1.85",
       "margin_top": "0",
       "margin_bottom": "19px",
-      "letter_spacing": "0.5px",
+      "letter_spacing": "0.03em",
       "text_align": "left"
     },
     "blockquote": {
       "border_left": "4px solid #007AFF",
       "border_image": "linear-gradient(to bottom, #007AFF, #5856D6, #FF2D55) 1",
       "background": "rgba(0,0,0,0.02)",
-      "padding": "16px 19px",
-      "margin_top": "24px",
-      "margin_bottom": "24px",
-      "border_radius": "8px",
-      "font_size": "15px",
+      "padding": "14px 18px",
+      "margin_top": "22px",
+      "margin_bottom": "22px",
+      "border_radius": "0",
+      "font_size": "14.5px",
       "color": "#333333",
-      "line_height": "1.7"
+      "line_height": "1.8"
     },
     "blockquote_p": {
-      "font_size": "15px",
+      "font_size": "14.5px",
       "color": "#333333",
-      "line_height": "1.7",
-      "margin_bottom": "0"
+      "line_height": "1.8",
+      "margin_bottom": "0",
+      "margin_top": "0"
     },
     "strong": {
       "font_weight": "600",
@@ -87,7 +89,7 @@
       "color": "#333333"
     },
     "a": {
-      "color": "#007AFF",
+      "color": "#006fe8",
       "text_decoration": "none"
     },
     "img": {
@@ -112,54 +114,54 @@
     },
     "code": {
       "background": "rgba(88,86,214,0.1)",
-      "padding": "3px 6px",
+      "padding": "2px 6px",
       "border_radius": "4px",
-      "font_size": "90%",
+      "font_size": "13.5px",
       "color": "#5856D6",
-      "font_family": "'SFMono-Regular', Consolas, Menlo, monospace"
+      "font_family": "'SF Mono', Menlo, Consolas, monospace"
     },
     "code_block": {
       "background": "#fbfbfd",
       "border_radius": "8px",
-      "margin_top": "24px",
-      "margin_bottom": "24px",
+      "margin_top": "22px",
+      "margin_bottom": "22px",
       "overflow": "hidden",
       "box_shadow": "0 4px 15px rgba(88,86,214,0.1)"
     },
     "code_header": {
       "display": "flex",
       "align_items": "center",
-      "height": "3px",
-      "padding": "0",
+      "height": "32px",
+      "padding": "0 14px",
       "background": "linear-gradient(to right, #007AFF, #5856D6, #FF2D55)"
     },
     "pre": {
       "background": "#fbfbfd",
       "color": "#1d1d1f",
-      "padding": "19px",
+      "padding": "16px",
       "border_radius": "0",
       "overflow_x": "auto",
       "margin_top": "0",
       "margin_bottom": "0",
-      "font_size": "14px",
-      "line_height": "1.5",
+      "font_size": "13px",
+      "line_height": "1.65",
       "white_space": "pre-wrap",
       "word_wrap": "break-word",
-      "word_break": "break-all"
+      "word_break": "break-word"
     },
     "pre_code": {
       "background": "none",
       "padding": "0",
       "color": "#1d1d1f",
-      "font_size": "14px",
-      "font_family": "'SFMono-Regular', Consolas, Menlo, monospace"
+      "font_size": "13px",
+      "font_family": "'SF Mono', Menlo, Consolas, monospace"
     },
     "table": {
       "width": "100%",
       "border_collapse": "separate",
-      "margin_top": "24px",
-      "margin_bottom": "24px",
-      "font_size": "15px",
+      "margin_top": "22px",
+      "margin_bottom": "22px",
+      "font_size": "14px",
       "border_spacing": "0",
       "border_radius": "8px",
       "overflow": "hidden",
@@ -167,21 +169,24 @@
     },
     "th": {
       "background": "#fbfbfd",
-      "padding": "12px 15px",
+      "padding": "10px 12px",
       "border_bottom": "1.5px solid rgba(0,0,0,0.1)",
       "text_align": "left",
       "font_weight": "600",
       "color": "#1d1d1f"
     },
     "td": {
-      "padding": "10px 15px",
+      "padding": "10px 12px",
       "border_bottom": "1px solid rgba(0,0,0,0.05)",
-      "color": "#333333"
+      "color": "#333333",
+      "line_height": "1.6"
     },
     "list_item_bullet": {
-      "color": "#007AFF",
+      "color": "#006fe8",
       "margin_right": "8px",
-      "font_weight": "bold"
+      "font_weight": "bold",
+      "line_height": "1.85",
+      "flex_shrink": "0"
     },
     "ol_item_bullet": {
       "display": "inline-flex",
@@ -196,21 +201,22 @@
       "font_size": "13px",
       "font_weight": "bold",
       "margin_right": "10px",
-      "margin_top": "4px"
+      "margin_top": "4px",
+      "flex_shrink": "0"
     },
     "list_item_text": {
-      "font_size": "15px",
+      "font_size": "16px",
       "color": "#333333",
-      "line_height": "1.7",
-      "letter_spacing": "0.5px"
+      "line_height": "1.85",
+      "letter_spacing": "0.03em"
     },
     "list_wrapper": {
-      "margin_top": "19px",
-      "margin_bottom": "19px"
+      "margin_top": "14px",
+      "margin_bottom": "20px"
     },
     "list_item_row": {
       "display": "flex",
-      "margin_bottom": "6px",
+      "margin_bottom": "10px",
       "align_items": "flex-start"
     },
     "footnote_section": {
@@ -219,44 +225,51 @@
       "border_top": "1px dashed rgba(0,0,0,0.1)"
     },
     "footnote_title": {
-      "font_size": "14px",
+      "font_size": "13px",
       "font_weight": "bold",
-      "color": "#999999",
-      "margin_bottom": "12px"
+      "color": "#5c636e",
+      "margin_bottom": "12px",
+      "letter_spacing": "0.05em",
+      "margin_top": "0"
     },
     "footnote_item": {
-      "font_size": "12px",
-      "color": "#999999",
+      "font_size": "12.5px",
+      "color": "#5c636e",
       "margin_bottom": "6px",
-      "line_height": "1.6",
-      "word_break": "break-all"
+      "line_height": "1.65",
+      "word_break": "break-all",
+      "margin_top": "0"
     },
     "footnote_sup": {
-      "font_size": "12px",
-      "color": "#007AFF",
+      "font_size": "11px",
+      "color": "#006fe8",
       "vertical_align": "super",
-      "margin_left": "2px"
+      "margin_left": "2px",
+      "font_weight": "600"
     },
     "callout": {
       "background": "rgba(0,122,255,0.05)",
       "border_left": "4px solid #007AFF",
       "border_image": "linear-gradient(to bottom, #007AFF, #5856D6) 1",
-      "padding": "16px",
-      "margin_top": "16px",
-      "margin_bottom": "16px",
-      "border_radius": "0 8px 8px 0"
+      "padding": "14px 16px",
+      "margin_top": "20px",
+      "margin_bottom": "20px",
+      "border_radius": "0"
     },
     "callout_title": {
       "font_weight": "600",
-      "color": "#007AFF",
+      "color": "#006fe8",
       "margin_bottom": "8px",
-      "font_size": "15px"
+      "font_size": "14.5px",
+      "margin_top": "0"
     },
     "callout_content": {
-      "font_size": "14px",
+      "font_size": "14.5px",
       "color": "#333333",
-      "line_height": "1.7",
-      "letter_spacing": "0.3px"
+      "line_height": "1.75",
+      "letter_spacing": "0.3px",
+      "margin_top": "0",
+      "margin_bottom": "0"
     },
     "h4": {
       "font_size": "17px",
@@ -329,5 +342,7 @@
     "ol_item_bullet": {
       "bgcolor": "rgba(0,122,255,0.2)"
     }
-  }
+  },
+  "iasi_pick": "长文杂志推荐",
+  "code_header_style": "minimal"
 }

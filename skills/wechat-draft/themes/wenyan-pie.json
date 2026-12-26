@@ -1,0 +1,311 @@
+{
+  "name": "文颜·少数派",
+  "description": "源自文颜 Pie，凌厉的编辑红左竖线 H2 与高对比墨色正文，适合 AI 行业锐评与深度拆解",
+  "source": "wenyan",
+  "iasi_pick": "锐评长文推荐",
+  "code_header_style": "minimal",
+  "colors": {
+    "primary": "#242424",
+    "accent": "#cf2729",
+    "text_accent": "#b81f21",
+    "background": "#ffffff",
+    "blockquote_bg": "#fdf6f5",
+    "code_bg": "#f8f6f6",
+    "hr_color": "#f0c8c6",
+    "footnote_bg": "#ffffff"
+  },
+  "styles": {
+    "wrapper": {
+      "background_color": "#ffffff",
+      "padding": "18px 16px"
+    },
+    "h1": {
+      "font_size": "22px",
+      "font_weight": "700",
+      "color": "#1a1a1a",
+      "line_height": "1.4",
+      "text_align": "left",
+      "padding_bottom": "10px",
+      "border_bottom": "2px solid #cf2729",
+      "margin_top": "12px",
+      "margin_bottom": "22px"
+    },
+    "h2": {
+      "font_size": "18px",
+      "font_weight": "700",
+      "color": "#1a1a1a",
+      "line_height": "1.45",
+      "padding_left": "11px",
+      "border_left": "4px solid #cf2729",
+      "margin_top": "34px",
+      "margin_bottom": "16px"
+    },
+    "h3": {
+      "font_size": "16px",
+      "font_weight": "700",
+      "color": "#b81f21",
+      "line_height": "1.5",
+      "margin_top": "26px",
+      "margin_bottom": "12px"
+    },
+    "h4": {
+      "font_size": "15.5px",
+      "font_weight": "700",
+      "color": "#242424",
+      "line_height": "1.5",
+      "margin_top": "20px",
+      "margin_bottom": "8px"
+    },
+    "p": {
+      "font_size": "15.5px",
+      "color": "#242424",
+      "line_height": "1.85",
+      "margin_top": "0",
+      "margin_bottom": "20px",
+      "letter_spacing": "0.03em",
+      "text_align": "left"
+    },
+    "blockquote": {
+      "border_left": "3px solid #cf2729",
+      "background": "#fdf6f5",
+      "padding": "14px 18px",
+      "margin_top": "22px",
+      "margin_bottom": "22px",
+      "border_radius": "0",
+      "font_size": "14.5px",
+      "color": "#595959",
+      "line_height": "1.8"
+    },
+    "blockquote_p": {
+      "font_size": "14.5px",
+      "color": "#595959",
+      "line_height": "1.8",
+      "margin_top": "0",
+      "margin_bottom": "0",
+      "letter_spacing": "0.02em",
+      "background": "transparent"
+    },
+    "strong": {
+      "font_weight": "700",
+      "color": "#141414",
+      "border_bottom": "2px solid rgba(207,39,41,0.28)",
+      "padding_bottom": "1px"
+    },
+    "em": {
+      "font_style": "italic",
+      "color": "#595959"
+    },
+    "a": {
+      "color": "#b81f21",
+      "text_decoration": "none",
+      "border_bottom": "1px solid #cf2729",
+      "padding_bottom": "1px"
+    },
+    "img": {
+      "max_width": "100%",
+      "border_radius": "6px",
+      "display": "block",
+      "margin": "0 auto"
+    },
+    "img_wrapper": {
+      "background": "transparent",
+      "padding": "0",
+      "margin_top": "18px",
+      "margin_bottom": "18px"
+    },
+    "hr": {
+      "margin_top": "32px",
+      "margin_bottom": "32px",
+      "height": "1px",
+      "background": "#f0c8c6",
+      "border": "none"
+    },
+    "code": {
+      "background": "#fff1f0",
+      "padding": "2px 6px",
+      "border_radius": "4px",
+      "font_size": "13.5px",
+      "color": "#b81f21",
+      "font_family": "'SF Mono', Menlo, Consolas, monospace"
+    },
+    "code_block": {
+      "background": "#f8f6f6",
+      "border": "1px solid #ecc8c6",
+      "border_radius": "8px",
+      "margin_top": "22px",
+      "margin_bottom": "22px",
+      "overflow": "hidden"
+    },
+    "code_header": {
+      "display": "flex",
+      "align_items": "center",
+      "height": "32px",
+      "padding": "0 14px",
+      "background": "#fff2f0",
+      "border_bottom": "1px solid #ecc8c6"
+    },
+    "pre": {
+      "background": "#f8f6f6",
+      "color": "#24292f",
+      "padding": "16px",
+      "border_radius": "0",
+      "overflow_x": "auto",
+      "margin_top": "0",
+      "margin_bottom": "0",
+      "font_size": "13px",
+      "line_height": "1.65",
+      "white_space": "pre-wrap",
+      "word_wrap": "break-word",
+      "word_break": "break-word"
+    },
+    "pre_code": {
+      "background": "none",
+      "padding": "0",
+      "color": "#24292f",
+      "font_size": "13px",
+      "font_family": "'SF Mono', Menlo, Consolas, monospace"
+    },
+    "table": {
+      "width": "100%",
+      "border_collapse": "collapse",
+      "margin_top": "22px",
+      "margin_bottom": "22px",
+      "font_size": "14px"
+    },
+    "th": {
+      "background": "#fff2f0",
+      "padding": "10px 12px",
+      "border": "1px solid #ecc8c6",
+      "text_align": "left",
+      "font_weight": "600",
+      "color": "#b81f21"
+    },
+    "td": {
+      "padding": "10px 12px",
+      "border": "1px solid #ecc8c6",
+      "color": "#242424",
+      "line_height": "1.6"
+    },
+    "tr_even": {
+      "background": "#fdf6f5"
+    },
+    "list_wrapper": {
+      "margin_top": "14px",
+      "margin_bottom": "20px"
+    },
+    "list_item_row": {
+      "display": "flex",
+      "margin_bottom": "10px",
+      "align_items": "flex-start"
+    },
+    "list_item_bullet": {
+      "color": "#cf2729",
+      "margin_right": "10px",
+      "font_weight": "700",
+      "line_height": "1.85",
+      "flex_shrink": "0"
+    },
+    "ol_item_bullet": {
+      "display": "inline-flex",
+      "align_items": "center",
+      "justify_content": "center",
+      "width": "21px",
+      "height": "21px",
+      "min_width": "21px",
+      "background": "#fff1f0",
+      "color": "#b81f21",
+      "border_radius": "50%",
+      "font_size": "12px",
+      "font_weight": "700",
+      "margin_right": "10px",
+      "margin_top": "4px",
+      "flex_shrink": "0"
+    },
+    "list_item_text": {
+      "font_size": "15.5px",
+      "color": "#242424",
+      "line_height": "1.85",
+      "letter_spacing": "0.03em"
+    },
+    "footnote_section": {
+      "margin_top": "34px",
+      "padding_top": "16px",
+      "border_top": "1px solid #ecc8c6"
+    },
+    "footnote_title": {
+      "font_size": "13px",
+      "font_weight": "700",
+      "color": "#595959",
+      "letter_spacing": "0.06em",
+      "margin_top": "0",
+      "margin_bottom": "10px"
+    },
+    "footnote_item": {
+      "font_size": "12.5px",
+      "color": "#595959",
+      "margin_top": "0",
+      "margin_bottom": "6px",
+      "line_height": "1.65",
+      "word_break": "break-all"
+    },
+    "footnote_sup": {
+      "font_size": "11px",
+      "color": "#b81f21",
+      "font_weight": "600",
+      "vertical_align": "super",
+      "margin_left": "2px"
+    },
+    "callout": {
+      "background": "#fdf6f5",
+      "border": "1px solid #ecc8c6",
+      "border_radius": "8px",
+      "padding": "14px 16px",
+      "margin_top": "20px",
+      "margin_bottom": "20px"
+    },
+    "callout_title": {
+      "font_size": "14.5px",
+      "font_weight": "700",
+      "color": "#b81f21",
+      "margin_top": "0",
+      "margin_bottom": "6px"
+    },
+    "callout_content": {
+      "font_size": "14.5px",
+      "color": "#242424",
+      "line_height": "1.75",
+      "margin_top": "0",
+      "margin_bottom": "0"
+    }
+  },
+  "dark_mode": {
+    "wrapper": {
+      "bgcolor": "#14161a"
+    },
+    "p": {
+      "color": "#d4d8e0"
+    },
+    "h1": {
+      "color": "#f0f3f8"
+    },
+    "h2": {
+      "color": "#eef2f8"
+    },
+    "h3": {
+      "color": "#e2e7f0"
+    },
+    "blockquote": {
+      "bgcolor": "#1d2129",
+      "color": "#b4bcc8"
+    },
+    "blockquote_p": {
+      "color": "#b4bcc8"
+    },
+    "footnote_item": {
+      "color": "#9aa3b2"
+    },
+    "footnote_title": {
+      "color": "#9aa3b2"
+    }
+  }
+}

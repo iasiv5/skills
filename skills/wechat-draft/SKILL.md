@@ -44,9 +44,9 @@ disable-model-invocation: true
 
 ### 步骤 3：选择主题并排版
 
-- 用户指定主题 → `format.py --input <path> --theme <name>`
-- 未指定主题 → **必须** gallery：`format.py --input <path> --gallery --recommend newspaper magazine ink`
-- 主题推荐：深度长文→newspaper/magazine/ink；科技→bytedance/github/sspai；访谈→terracotta/coffee-house/mint-fresh。完整 30 个主题见 [references/themes.md](references/themes.md)。
+- 用户指定主题 → `format.py --input <path> --theme <name>`（默认主题：`wenyan-classic`）
+- 未指定主题 → **必须** gallery：`format.py --input <path> --gallery --recommend wenyan-classic wenyan-lapis wenyan-pie ink newspaper`
+- 主题推荐：纯文字流长聊→`wenyan-classic`（默认）/`ink`/`magazine`/`newspaper`；AI 技术与工程长文→`wenyan-lapis`/`wenyan-pie`/`github`；方法论与随笔→`wenyan-orangeheart`/`wenyan-maize`/`wenyan-phycat`/`wenyan-purple`；夜间暗色→`midnight`。完整 12 套精选主题（7 套文颜全套 + 5 套打磨精选）见 [references/themes.md](references/themes.md)。
 
 **如果 format.py 报错**：ModuleNotFoundError → `pip install -r requirements.txt`；其他错误 → 检查文件编码(UTF-8)，仍失败则将报错原文发给用户。
 **如果 gallery 结果不满意**：按内容类型推荐备选主题，或让用户 `--theme` 手动指定。

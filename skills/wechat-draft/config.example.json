@@ -1,7 +1,7 @@
 {
   "output_dir": "",
   "settings": {
-    "default_theme": "newspaper",
+    "default_theme": "wenyan-classic",
     "auto_open_browser": true,
     "default_author": ""
   },
