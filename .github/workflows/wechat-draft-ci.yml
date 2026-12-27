@@ -1,0 +1,36 @@
+name: WeChat Draft CI
+
+on:
+  push:
+    paths:
+      - "skills/wechat-draft/**"
+      - ".github/workflows/wechat-draft-ci.yml"
+  pull_request:
+    paths:
+      - "skills/wechat-draft/**"
+      - ".github/workflows/wechat-draft-ci.yml"
+
+jobs:
+  wechat-draft-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Guard — forbid tracked config.json (credentials)
+        run: |
+          if git ls-files | grep -qE '(^|/)config\.json$'; then
+            echo "::error::Tracked config.json detected — remove credentials from git history/index:"
+            git ls-files | grep -E '(^|/)config\.json$'
+            exit 1
+          fi
+          echo "clean: no tracked config.json"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install markdown dependency
+        run: python3 -m pip install --no-cache-dir markdown
+
+      - name: Run wechat-draft unit tests
+        run: python3 -m unittest discover -s skills/wechat-draft/tests -v
